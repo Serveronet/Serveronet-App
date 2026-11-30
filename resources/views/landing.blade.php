@@ -4,8 +4,60 @@
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Serveronet</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Serveronet – Free &amp; Uncensorable P2P Websites</title>
+    <meta name="description" content="Serveronet is a decentralized, cryptographic peer-to-peer network for hosting free, uncensorable websites. Open source, SEO friendly, runs on clearnet, Tor, Linux, Windows, macOS and Android." />
+    <meta name="author" content="Serveronet" />
+    <meta name="keywords" content="p2p websites, decentralized hosting, uncensorable websites, peer to peer network, distributed web, open source hosting, blockchain-free web3 alternative, ipfs, tor, post quantum cryptography, bittorrent trackers, serveronet" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="application-name" content="Serveronet" />
+    <link rel="canonical" href="https://serveronet.org/" />
+    <link rel="icon" type="image/png" href="https://serveronet.org/sn_client_resources/img/logo.png" />
+    <meta name="theme-color" content="#0b1f3a" />
+    <meta name="format-detection" content="telephone=no" />
+    <!-- ===== Open Graph (Facebook, LinkedIn, Telegram, WhatsApp) ===== -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Serveronet" />
+    <meta property="og:title" content="Serveronet – Free &amp; Uncensorable P2P Websites" />
+    <meta property="og:description" content="A decentralized, cryptographic peer-to-peer network of sites. Hosted by peers, no domains required, SEO friendly and fully open source." />
+    <meta property="og:url" content="https://serveronet.org/" />
+    <meta property="og:image" content="https://serveronet.org/sn_client_resources/img/logo.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Serveronet logo" />
+    <meta property="og:locale" content="en_US" />
+    <!-- ===== Twitter / X Cards ===== -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@serveronet" />
+    <meta name="twitter:creator" content="@serveronet" />
+    <meta name="twitter:title" content="Serveronet – Free &amp; Uncensorable P2P Websites" />
+    <meta name="twitter:description" content="Decentralized, cryptographic peer-to-peer network of sites. Hosted by peers, open source, SEO friendly." />
+    <meta name="twitter:image" content="https://serveronet.org/sn_client_resources/img/logo.png" />
+    <meta name="twitter:image:alt" content="Serveronet logo" />
+    <!-- ===== Structured data (JSON-LD) ===== -->
+    <script type="application/ld+json">
+    {
+    "@@context": "https://schema.org",
+    "@@type": "WebSite",
+    "name": "Serveronet",
+    "url": "https://serveronet.org/",
+    "description": "Decentralized, cryptographic peer-to-peer network for hosting free and uncensorable websites.",
+    "publisher": {
+        "@type": "Organization",
+        "name": "Serveronet",
+        "logo": {
+        "@type": "ImageObject",
+        "url": "https://serveronet.org/sn_client_resources/img/logo.png"
+        },
+        "sameAs": [
+        "https://github.com/Serveronet/Serveronet-App",
+        "https://discord.gg/xTNDkBhhS",
+        "https://www.reddit.com/r/ServeronetP2PWebsites/"
+        ]
+    }
+    }
+    </script>
+    
     @include('styles')
     @livewireStyles
 </head>
