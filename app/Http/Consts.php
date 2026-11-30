@@ -132,4 +132,44 @@ class Consts
     ];
 
     const passwordForTests = 'Password4Tests123!';
+
+    /* ---- Private Sites / SNSEC ---- */
+
+    /* Protocol version carried in every handshake; reserved for future negotiation. */
+    const snsecProto = 'snsec-1';
+
+    const snsecHandshakeMaxBytes = 64 * 1024;
+
+    const snsecSessionTtlSeconds = 3600;
+
+    const snsecTicketTtlSeconds = 900;
+
+    const snsecTimestampWindowSeconds = 300;
+
+    const snsecMaxSessionsPerSite = 64;
+
+    const snsecTunnelMaxBytes = 10 * 1024 * 1024;
+
+    const xwingEncapsulationKeyBytes = 1216;
+
+    /* Fixed padding buckets for tunnel packets to blunt content-length analysis. */
+    const snsecPaddingBuckets = [256, 1024, 4096, 16384, 65536, 262144, 1048576, 4194304];
+
+    const snsecTunnelEndpoints = [
+        'receive_message_site_definition',
+        'receive_message_site_peer',
+        'receive_message_visitor_record',
+        'receive_message_visitor_resource',
+        'receive_fulfilled_retrieval',
+        'receive_fulfilled_crowd_query',
+        'request_data_endpoint',
+        'request_modified_between_dates',
+        'p2p_query_endpoint',
+        'p2p_visitor_files',
+        'resource_upload_endpoint',
+        'check_hashes_hosting_state',
+        'check_site_hosting_state',
+        'check_site_hosting_eagerness',
+        'echo',
+    ];     
 }

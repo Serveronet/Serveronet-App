@@ -44,6 +44,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
 
+//TODO Clean up once reviewed
+
 class BackgroundProcessingController extends Controller
 {
     /*
@@ -562,17 +564,42 @@ class BackgroundProcessingController extends Controller
 
                     break;
             }
+            $form_params = [
+                'encoded_upload_body' => $encoded_upload_body,
+                'justification_record_json' => $justification_record_json,
+                'justification_signature' => $justification_signature,
+                'justification_signer_verification_key_base64' => $justification_signer_verification_key_base64,
+                'action_type' => $pendingAction->action_type,
+            ];
+
+            /* Private sites: uploads travel through the SNSEC tunnel (F11/F35) */
+            if (\App\Services\SnsecGuard::isPrivateSite($pendingAction->site_id)) {
+                $result = \App\Support\SNSEC\SnsecClient::call($peer->client_address, $pendingAction->site_id,
+                    'resource_upload_endpoint', $form_params, 1800);
+                if (! empty($result['success'])) {
+                    $pendingAction->state = RecordStates::action_completed;
+                    $pendingAction->completed_at = now();
+                } else {
+                    $pendingAction->failed_message = $result['message'] ?? 'snsec_upload_failed';
+                    $pendingAction->retries_count++;
+                }
+                $pendingAction->save();
+
+                return;   
+
+            }
             $url = H::a($peer->client_address).'p2p_api/v1/resource_upload_endpoint';
             $client = H::setupClient(H::isTorAddress($peer->client_address));
             $options = [
                 'timeout' => H::timeoutAdjust(H::isTorAddress($peer->client_address), 1800),
-                'form_params' => [
-                    'encoded_upload_body' => $encoded_upload_body,
-                    'justification_record_json' => $justification_record_json,
-                    'justification_signature' => $justification_signature,
-                    'justification_signer_verification_key_base64' => $justification_signer_verification_key_base64,
-                    'action_type' => $pendingAction->action_type,
-                ],
+                'form_params' => $form_params,
+                // [
+                //     'encoded_upload_body' => $encoded_upload_body,
+                //     'justification_record_json' => $justification_record_json,
+                //     'justification_signature' => $justification_signature,
+                //     'justification_signer_verification_key_base64' => $justification_signer_verification_key_base64,
+                //     'action_type' => $pendingAction->action_type,
+                // ],
                 'prepare_ip' => true,
             ];
             H::prepareOptions($options, $url);
@@ -1029,6 +1056,20 @@ class BackgroundProcessingController extends Controller
         info('sendMessageToPeer');
         $message_json = json_encode($message);
         try {
+            if (\App\Services\SnsecGuard::isPrivateSite($message->site_id)) {
+                /* Private-site gossip always travels the SNSEC tunnel; refusals stay refusals */
+                $result = \App\Support\SNSEC\SnsecClient::call($peer->client_address, $message->site_id,
+                    'receive_message_'.$message->type, ['message_json' => $message_json], 10);
+                $success = ! empty($result['success']);
+
+                H::pfm('SNSEC message sent to '.$peer->client_address.' Result: '.$message->message_id, pfm: $pfm);
+
+                if ($success) {
+                    $message->successful_deliveries_count++;
+                    $message->save();
+                }
+                return;
+            }   
             $url = H::a($peer->client_address).'p2p_api/v1/receive_message_endpoint_'.$message->type;
             $client = H::setupClient(H::isTorAddress($peer->client_address));
             $options = [
@@ -1098,6 +1139,8 @@ class BackgroundProcessingController extends Controller
     protected function purgeExcessiveRecords($pfm = false)
     {
         info('purgeExcessiveRecords');
+
+        \App\Services\AuditService::prune();     
 
         BackgroundScheduleExecution::where([
             ['created_at', '<', now()->subHours(24)],
@@ -1492,22 +1535,25 @@ class BackgroundProcessingController extends Controller
         $success = false;
         $data = null;
         try {
-            $url = H::a($sitePeer->client_address).'p2p_api/v1/check_site_hosting_state';
-            $client = H::setupClient(H::isTorAddress($sitePeer->client_address));
-            $options = [
-                'timeout' => H::timeoutAdjust(H::isTorAddress($sitePeer->client_address), 6),
-                'form_params' => [
-                    'site_id' => $sitePeer->site_id,
-                ],
-                'prepare_ip' => true,
-            ];
-            H::prepareOptions($options, $url);
+               /* Private sites: the probe travels the SNSEC tunnel (v1 refuses) */
+            $result = \App\Services\PeerTransport::post($sitePeer->client_address, $sitePeer->site_id,
+                'check_site_hosting_state', ['site_id' => $sitePeer->site_id], 6);
+            // $url = H::a($sitePeer->client_address).'p2p_api/v1/check_site_hosting_state';
+            // $client = H::setupClient(H::isTorAddress($sitePeer->client_address));
+            // $options = [
+            //     'timeout' => H::timeoutAdjust(H::isTorAddress($sitePeer->client_address), 6),
+            //     'form_params' => [
+            //         'site_id' => $sitePeer->site_id,
+            //     ],
+            //     'prepare_ip' => true,
+            // ];
+            // H::prepareOptions($options, $url);
 
-            $response = $client->post($url, $options);
-            $body = (string) $response->getBody();
+            // $response = $client->post($url, $options);
+            // $body = (string) $response->getBody();
 
-            H::pfm($body, pfm: $pfm);
-            $result = json_decode($body);
+            // H::pfm($body, pfm: $pfm);
+            // $result = json_decode($body);
             $success = $result->success;
             $data = $result->data;
 

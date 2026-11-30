@@ -411,6 +411,10 @@ class PassiveClientController extends Controller
                     'action_type' => $retrieval->action_type,
                     'retrieval_id' => $retrieval->retrieval_id,
                 ]);
+
+                /* Internal fulfillment of the node's own private site data */
+                $request->attributes->set('snsec_admitted', \App\Services\SnsecGuard::isPrivateSite($retrieval->site_id ?? null));
+                   
         
                 $responseWithData = (new ClientController())->handlePeerRequestingData($request);
 
@@ -442,6 +446,21 @@ class PassiveClientController extends Controller
         }
         
         $url = $active_client_address.$endpoint;
+
+        /* Private-site results are private content: they travel the SNSEC tunnel only */
+        $orderSiteId = $action_order->site_id ?? null;
+        if (\App\Services\SnsecGuard::isPrivateSite($orderSiteId)) {
+            $tunnelEndpoint = str_contains($endpoint, 'crowd_query') ? 'receive_fulfilled_crowd_query' : 'receive_fulfilled_retrieval';
+            try {
+                \App\Support\SNSEC\SnsecClient::call($active_client_address, $orderSiteId, $tunnelEndpoint, $output_form_params, 10);
+            } catch (\Throwable $th) {
+                info('responseToActivesAction snsec failed: '.$th->getMessage());
+            }
+
+            InternalCallService::endInteralRequestReporting($internalRequestId);
+            return $this->return_success('snsec_fulfilled');
+        }
+           
 
         $client = H::setupClient(false);
         $options = [

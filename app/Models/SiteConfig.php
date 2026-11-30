@@ -113,4 +113,9 @@ class SiteConfig
         'defaultValue' => true,
         'exampleValue' => false,
     ];
+    
+    public $site_Is_Private = [
+        'defaultValue' => false,
+        'exampleValue' => true,
+    ];   
 }

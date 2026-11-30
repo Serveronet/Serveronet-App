@@ -60,6 +60,12 @@ class RemotePeerService extends Controller
         $site = Site::whereSiteId($site_id)->with('most_recent_site_definition')->first();
         $trustedSitePeersArray = (new SiteConfigService)->getSiteConfig($site)->trusted_Site_Peers;
 
+        /* F15/D5: private sites never take the trusted-peer quorum shortcut from a host whose
+         * roster membership we have not verified — a non-member answer could be stale or withheld. */
+        if ($site && $site->is_private) {
+            $trustedSitePeersArray = [];
+        }    
+
         info('$livePassiveSessionsForSite: '.json_encode($livePassiveSessionsForSite));
         if (count($peers) == 0 && count($livePassiveSessionsForSite) == 0) {
             $rc->operation_successful = false;

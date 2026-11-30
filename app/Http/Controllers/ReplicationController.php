@@ -22,6 +22,243 @@ use Throwable;
 
 class ReplicationController extends Controller
 {
+    // public function peerReplicationSessionHandler(Request $request)
+    // {
+    //     $requestConfigSet = InternalCallService::unwrapRequestConfigSet();
+
+    //     if (! InternalCallService::isInternalClosureCacheKeyPresent($requestConfigSet)) {
+    //         return;
+    //     }
+
+    //     if (! InternalCallService::isInternalCallCurrent($requestConfigSet)) {
+    //         return;
+    //     }
+        
+    //     $internalRequestId = InternalCallService::startInteralRequestReporting(__FUNCTION__);
+
+    //     $peerSessionDefinition = $requestConfigSet;
+    //     $peer_replication_session_id = $peerSessionDefinition['peer_replication_session_id'];
+    //     $session_id = $peerSessionDefinition['session_id'];
+    //     $site_id = $peerSessionDefinition['site_id'];
+    //     $from = $peerSessionDefinition['from'];
+    //     $to = $peerSessionDefinition['to'];
+    //     $data_type = $peerSessionDefinition['data_type'];
+    //     $startOfSession = Carbon::parse($peerSessionDefinition['startOfSession']);
+    //     $max_execution_time = $peerSessionDefinition['max_execution_time'];
+
+    //     $peerReplicationSession = PeerReplicationSession::find($peer_replication_session_id);
+    //     info('onPeerReplicationSessionHandler: '.$peer_replication_session_id.' '.$peerReplicationSession->client_address);
+    //     $peer = $peerReplicationSession;
+
+    //     $client_address = $peer->client_address;
+    //     info('peerReplicationSessionHandler $peerSessionDefinition '.$client_address);
+
+    //     $peerReplicationSession->retries++;
+    //     $peerReplicationSession->detailed_state = 'inc retry';
+    //     $peerReplicationSession->save();
+
+    //     $replicationSession = ReplicationSession::where('session_id', $session_id)->first();
+    //     $replicationSession->last_heartbeat = now();
+    //     $replicationSession->save();
+
+    //     try {
+    //         /* Request for page 1 with count_only to get total count */
+    //         $url = H::a($peer->client_address).'p2p_api/v1/request_modified_between_dates';
+
+    //         $client = H::setupClient(H::isTorAddress($peer->client_address));
+    //         $options = [
+    //             'timeout' => H::timeoutAdjust(H::isTorAddress($peer->client_address), 10),
+    //             'form_params' => [
+    //                 'data_type' => $data_type,
+    //                 'from' => $from,
+    //                 'to' => $to,
+    //                 'site_id' => $site_id,
+    //                 'count_only' => true,
+    //             ],
+    //             'prepare_ip' => true,
+    //         ];
+    //         H::prepareOptions($options, $url);
+    //         $response = $client->post($url, $options);
+
+    //         $body = (string) $response->getBody();
+    //         $json_payload = $body;
+    //         $page = json_decode($json_payload);
+
+    //         ClientController::handlePeerIsConnectable($peer->client_address);
+
+    //     } catch (Throwable $th) {
+    //         $peerReplicationSession->state = PeerReplicationSessionStates::failed;
+    //         $peerReplicationSession->detailed_state = 'first_page_retrieval_failed';
+    //         if (H::isNetworkAvailable()) {
+    //             $peerReplicationSession->retries++;
+    //             ClientController::handlePeerNotConnectable($th, $peer->client_address);
+    //         }
+    //         $peerReplicationSession->save();
+    //         info($th->getMessage().' '.$th->getFile().' '.$th->getLine());
+
+    //         return $client_address.' '.$peerReplicationSession->state;
+    //     }
+
+    //     try {
+    //         $total_records = $page->data->count;
+    //         $record_count_map_json = $page->data->record_count_map ?? [];
+
+    //         $per_page = $page->data->per_page;
+
+    //         $peerReplicationSession->total_records = $total_records;
+
+    //         $peerReplicationSession->per_page = $per_page;
+    //         $peerReplicationSession->record_count_map = $record_count_map_json;
+    //         $peerReplicationSession->state = PeerReplicationSessionStates::ongoing;
+    //         $peerReplicationSession->detailed_state = 'count_known';
+    //         $peerReplicationSession->last_heartbeat = now();
+    //         $peerReplicationSession->save();
+
+    //         $replicationSession = ReplicationSession::where('session_id', $session_id)->first();
+    //         $replicationSession->last_heartbeat = now();
+    //         $replicationSession->save();
+
+    //         if (! $per_page) {
+
+    //             $peerReplicationSession->detailed_state = 'no_per_page';
+    //             $peerReplicationSession->state = PeerReplicationSessionStates::failed;
+    //             $peerReplicationSession->save();
+
+    //             return $client_address.' '.$peerReplicationSession->state;
+
+    //         } else {
+    //             $peerReplicationSession->retries = 0;
+    //             $peerReplicationSession->detailed_state = 'total_records_present';
+    //             $peerReplicationSession->save();
+    //         }
+    //         ClientController::handlePeerIsConnectable($peer->client_address);
+
+    //         if ($total_records == 0) {
+
+    //             $peerReplicationSession->state = PeerReplicationSessionStates::completed;
+    //             $peerReplicationSession->detailed_state = 'no_rows_so_skipping';
+    //             $peerReplicationSession->save();
+
+    //             return $client_address.' '.$peerReplicationSession->state;
+
+    //         } else {
+    //             $peerReplicationSession->detailed_state = 'total_gt_0';
+    //             $peerReplicationSession->save();
+    //         }
+
+    //         /* First request is disregarded to decrease complexity */
+
+    //     } catch (Throwable $th) {
+    //         info($th->getMessage().' '.$th->getFile().' '.$th->getLine());
+    //         $peerReplicationSession->state = PeerReplicationSessionStates::failed;
+    //         $peerReplicationSession->detailed_state = 'total_count_retrieval_failed';
+
+    //         if (H::isNetworkAvailable()) {
+    //             ClientController::handlePeerNotConnectable($th, $peer->client_address);
+    //         }
+
+    //         $peerReplicationSession->save();
+
+    //         return $client_address.' '.$peerReplicationSession->state;
+    //     }
+
+    //     $last_completed_date = $peerReplicationSession->last_completed_date;
+    //     $record_count_map = json_decode($record_count_map_json);
+
+    //     $record_count_map = collect($record_count_map)->sortKeys();
+    //     $record_count_map = $record_count_map->filter(function ($value, $key) use ($last_completed_date) {
+    //         return $key > $last_completed_date;
+    //     });
+        
+    //     if ($record_count_map->isEmpty()) {
+    //         info('All pages done. record_count_map empty '.urlencode($client_address));
+    //         $peerReplicationSession->state = PeerReplicationSessionStates::completed;
+    //         $peerReplicationSession->detailed_state = 'record_count_map empty - All pages done';
+    //         $peerReplicationSession->current_page = 1;
+    //         $peerReplicationSession->save();
+    //     }
+
+    //     foreach ($record_count_map as $key => $countForDay) {
+    //         info('record_count_map. Processing date: '.$key.' '.$client_address);
+    //         $from = Carbon::parse($key);
+    //         $to = Carbon::parse($key)->addDay();
+    //         $pagesCount = ceil($countForDay / $per_page);
+
+    //         for ($i = $peerReplicationSession->current_page; $i <= $pagesCount; $i++) {
+
+    //             $pageTimeOverLimit = $startOfSession->diffInSeconds(now()) > $max_execution_time - 5;
+    //             info('pageTimeOverLimit: '.tfyn($pageTimeOverLimit).' | Start Diff: '.round($startOfSession->diffInSeconds(now()), 2)
+    //                 .' | MET: '.$max_execution_time.' '.urlencode($client_address));
+
+    //             if ($pageTimeOverLimit) {
+    //                 $peerReplicationSession->state = PeerReplicationSessionStates::execution_time_exceeded;
+    //                 $peerReplicationSession->detailed_state = 'session_timeout s: '.$startOfSession->diffInSeconds(now());
+    //                 $peerReplicationSession->save();
+
+    //                 return $client_address.' '.$peerReplicationSession->state;
+    //             }
+
+    //             $peerReplicationSession->current_page = $i;
+    //             $peerReplicationSession->retries = 0;
+    //             $peerReplicationSession->state = PeerReplicationSessionStates::ongoing;
+    //             $peerReplicationSession->save();
+    //             try {
+    //                 $response = $client->post($url, [
+    //                     'timeout' => H::timeoutAdjust(H::isTorAddress($peer->client_address), 10),
+    //                     'form_params' => [
+    //                         'data_type' => $data_type,
+    //                         'from' => $from->toDateTimeString(),
+    //                         'to' => $to->toDateTimeString(),
+    //                         'site_id' => $site_id,
+    //                         'page' => $i,
+    //                     ],
+    //                 ]);
+    //                 $body = (string) $response->getBody();
+    //                 $json_payload = $body;
+    //                 $page = json_decode($json_payload);
+
+    //                 $recordsCollection = $page->data;
+
+    //                 info('Passing to handleIncomingRecords count '.count($recordsCollection).' '.$client_address);
+
+    //                 /* handleIncomingRecords */
+    //                 (new P2pReplicationService)->handleIncomingRecords($data_type, collect($recordsCollection)->toJson());
+
+    //             } catch (Throwable $th) {
+    //                 $peerReplicationSession->state = PeerReplicationSessionStates::failed;
+    //                 $peerReplicationSession->detailed_state = 'page_retrieval_failed';
+    //                 $peerReplicationSession->retries++;
+    //                 $peerReplicationSession->save();
+    //                 info($th->getMessage().' '.$th->getFile().' '.$th->getLine());
+
+    //                 if (H::isNetworkAvailable()) {
+    //                     ClientController::handlePeerNotConnectable($th, $peer->client_address);
+    //                 }
+
+    //                 return $client_address.' '.$peerReplicationSession->state;
+    //             }
+
+    //             if ($i == $pagesCount) {
+    //                 $peerReplicationSession->state = PeerReplicationSessionStates::completed;
+    //                 $peerReplicationSession->detailed_state = 'all_pages_completed for day: '.$key;
+    //                 $peerReplicationSession->save();
+    //             }
+
+    //             info('Page complete '.$i.' '.urlencode($client_address));
+    //         }
+
+    //         info('last_completed_date all pages done '.urlencode($client_address));
+    //         $peerReplicationSession->last_completed_date = $key;
+    //         $peerReplicationSession->detailed_state = 'last_completed_date all pages done';
+    //         $peerReplicationSession->current_page = 1;
+    //         $peerReplicationSession->save();
+    //     }
+
+    //     InternalCallService::endInteralRequestReporting($internalRequestId);
+
+    //     return $client_address.' '.$peerReplicationSession->state;
+    // }
+
     public function peerReplicationSessionHandler(Request $request)
     {
         $requestConfigSet = InternalCallService::unwrapRequestConfigSet();
@@ -63,25 +300,25 @@ class ReplicationController extends Controller
 
         try {
             /* Request for page 1 with count_only to get total count */
-            $url = H::a($peer->client_address).'p2p_api/v1/request_modified_between_dates';
+            $json_payload = $this->feedRequestWithTransport($peer->client_address, $site_id, [
+                'data_type' => $data_type,
+                'from' => $from,
+                'to' => $to,
+                'site_id' => $site_id,
+                'count_only' => true,
+            ]);
 
-            $client = H::setupClient(H::isTorAddress($peer->client_address));
-            $options = [
-                'timeout' => H::timeoutAdjust(H::isTorAddress($peer->client_address), 10),
-                'form_params' => [
-                    'data_type' => $data_type,
-                    'from' => $from,
-                    'to' => $to,
-                    'site_id' => $site_id,
-                    'count_only' => true,
-                ],
-                'prepare_ip' => true,
-            ];
-            H::prepareOptions($options, $url);
-            $response = $client->post($url, $options);
 
-            $body = (string) $response->getBody();
-            $json_payload = $body;
+
+
+
+
+
+
+
+
+
+
             $page = json_decode($json_payload);
 
             ClientController::handlePeerIsConnectable($peer->client_address);
@@ -203,18 +440,18 @@ class ReplicationController extends Controller
                 $peerReplicationSession->state = PeerReplicationSessionStates::ongoing;
                 $peerReplicationSession->save();
                 try {
-                    $response = $client->post($url, [
-                        'timeout' => H::timeoutAdjust(H::isTorAddress($peer->client_address), 10),
-                        'form_params' => [
-                            'data_type' => $data_type,
-                            'from' => $from->toDateTimeString(),
-                            'to' => $to->toDateTimeString(),
-                            'site_id' => $site_id,
-                            'page' => $i,
-                        ],
+                    $json_payload = $this->feedRequestWithTransport($peer->client_address, $site_id, [
+                        'data_type' => $data_type,
+                        'from' => $from->toDateTimeString(),
+                        'to' => $to->toDateTimeString(),
+                        'site_id' => $site_id,
+                        'page' => $i,
+
+
+
                     ]);
-                    $body = (string) $response->getBody();
-                    $json_payload = $body;
+
+
                     $page = json_decode($json_payload);
 
                     $recordsCollection = $page->data;
@@ -258,6 +495,27 @@ class ReplicationController extends Controller
 
         return $client_address.' '.$peerReplicationSession->state;
     }
+
+    /* Feed request over v1 or SNSEC tunnel depending on site privacy. Returns JSON body string. */
+    protected function feedRequestWithTransport(string $clientAddress, ?string $site_id, array $formParams): string
+    {
+        if (\App\Services\SnsecGuard::isPrivateSite($site_id)) {
+            $result = \App\Support\SNSEC\SnsecClient::call($clientAddress, $site_id, 'request_modified_between_dates', $formParams, 10);
+            return json_encode($result);
+        }
+
+        $url = H::a($clientAddress).'p2p_api/v1/request_modified_between_dates';
+        $client = H::setupClient(H::isTorAddress($clientAddress));
+        $options = [
+            'timeout' => H::timeoutAdjust(H::isTorAddress($clientAddress), 10),
+            'form_params' => $formParams,
+            'prepare_ip' => true,
+        ];
+        H::prepareOptions($options, $url);
+        $response = $client->post($url, $options);
+
+        return (string) $response->getBody();
+    } 
 
     public static function replicateMissedData($secondsLimit = null, $pfm = false)
     {

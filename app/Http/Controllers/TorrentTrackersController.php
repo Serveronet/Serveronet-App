@@ -89,6 +89,14 @@ class TorrentTrackersController extends Controller
     public function announceOrGetPeers(string $site_id, bool $is_hosting = false, bool $returnPeersAsap = false): array|RedirectResponse
     {
         info('announceOrGetPeers');
+        
+        /* Private sites may opt out of announcing — only SitePeers known from the member
+         * list or the super-seed can be reached (slower reconnects, smaller discovery surface). */
+        $privateAnnounceSite = Site::whereSiteId($site_id)->first();
+        if ($privateAnnounceSite && $privateAnnounceSite->is_private
+            && ! H::getSettVal(SettingIds::announce_private_sites)) {
+            return [];
+        }  
         $in_ui = request()->in_ui;
 
         $externalIp = null;

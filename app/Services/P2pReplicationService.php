@@ -175,6 +175,42 @@ class P2pReplicationService extends Controller
         return true;
     }
 
+    /* Single decision path for the enforcement flag: it always follows the NEWEST
+     * definition version for the site, never the version that ingested just now. */
+    public static function refreshIsPrivateFlag(string $site_id): void //TODO Review, a lot of unreviewed decisions
+    {
+        $newest = SiteDefinition::where('site_id', $site_id)
+            ->whereNotNull('site_config_json')
+            ->orderByDesc('entity_created')
+            ->first();
+
+        $isPrivate = false;
+        if ($newest) {
+            $config = json_decode($newest->site_config_json);
+            $isPrivate = (bool) ($config->site_Is_Private ?? false);
+        }
+
+        $site = Site::whereSiteId($site_id)->first();
+        if (! $site) {
+            /* Definition known, site row not: bootstrap a non-hosting record so guards
+             * can evaluate privacy. Hosting remains an explicit opt-in. */
+            if ($isPrivate) {
+                $bootstrapSite = new Site;
+                $bootstrapSite->site_id = $site_id;
+                $bootstrapSite->is_private = 1;
+                $bootstrapSite->is_hosted = 0;
+                $bootstrapSite->is_to_be_hosted = 0;
+                $bootstrapSite->save();
+            }
+
+            return;
+        }
+
+        if ((bool) $site->is_private !== $isPrivate) {
+            Site::whereSiteId($site_id)->update(['is_private' => $isPrivate ? 1 : 0]);
+        }
+    }       
+
     public function handleIncomingSiteDefinition(SiteDefinitionEnvelope $incomingRecordEnvelope, $criteria = [], $pfm = false): bool
     {
         info('handleIncomingSiteDefinition');
@@ -239,6 +275,10 @@ class P2pReplicationService extends Controller
             $siteDefinition->updated_at = now();
 
             $siteDefinition->save();
+
+            /* Private Sites: the denormalized enforcement flag always tracks the NEWEST
+             * definition version — out-of-order or replayed older versions cannot flip it. */
+            static::refreshIsPrivateFlag($incomingRecord->site_id);  
 
             $message = $siteDefinition->record_json;
 

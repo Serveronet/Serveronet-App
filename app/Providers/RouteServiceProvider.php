@@ -65,5 +65,9 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('low_rate', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip());
         });
+        /* SNSEC handshake budget distinct from data endpoints */
+        RateLimiter::for('snsec_handshake', function (Request $request) {
+            return Limit::perMinute(20)->by($request->ip());
+        });   
     }
 }

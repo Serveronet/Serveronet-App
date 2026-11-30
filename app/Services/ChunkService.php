@@ -46,6 +46,8 @@ use PDO;
 use stdClass;
 use Throwable;
 
+//TODO Clean up
+
 class ChunkService extends Controller
 {
     function retrieveAndJoinMissingChunks($sha256, $chunks_json, $file_size, $site_id, $request): ResultContainer
@@ -80,7 +82,7 @@ class ChunkService extends Controller
         return $rc;
     }
 
-    function chunkify(string $tmpPath): array 
+    function chunkify(string $tmpPath, ?string $siteId = null): array 
     {
         $path = $tmpPath;
         $handle = fopen($path, "rb");
@@ -101,7 +103,7 @@ class ChunkService extends Controller
             if ($i == $chunkSize / 4096) {
                 $partNum++;
                 $i = 0;
-                $chunkMeta = $this->saveChunkAndHash($contents);
+                $chunkMeta = $this->saveChunkAndHash($contents, $siteId);   
                 $chunks[$partNum] = $chunkMeta;
                 $contents = '';
             }
@@ -109,7 +111,7 @@ class ChunkService extends Controller
         $partNum++;
         
         if ($contents !== '') {
-            $chunkMeta = $this->saveChunkAndHash($contents);
+            $chunkMeta = $this->saveChunkAndHash($contents, $siteId);     
             $chunks[$partNum] = $chunkMeta;
             $contents = '';
         }
@@ -118,7 +120,7 @@ class ChunkService extends Controller
         return $chunks;
     }
 
-    function saveChunkAndHash(string $contents) 
+    function saveChunkAndHash(string $contents, ?string $siteId = null)     
     {
         // info('saveChunkAndHash');
 
@@ -127,20 +129,40 @@ class ChunkService extends Controller
         $cachedResource = CachedResource::where([
             ['sha256', $sha256],
         ])->first();
-        $ipfsHash = null;
-        if (! $cachedResource) {
-            $ipfsHash = IPFSService::publishToIpfs($file_size, $contents);
-            $file_name = Str::random(40);
-            Storage::disk('cached_resources')->put($file_name, $contents);
-            $cachedResource = new CachedResource();
-            $cachedResource->sha256 = $sha256;
-            $cachedResource->ipfs_hash = $ipfsHash;
-            $cachedResource->file_name = $file_name;
-            $cachedResource->file_size = $file_size;
-            $cachedResource->save();
-        } else {
-            $ipfsHash = $cachedResource->ipfs_hash;
+        // $ipfsHash = null;
+        // if (! $cachedResource) {
+        //     $ipfsHash = IPFSService::publishToIpfs($file_size, $contents);
+        //     $file_name = Str::random(40);
+        //     Storage::disk('cached_resources')->put($file_name, $contents);
+        //     $cachedResource = new CachedResource();
+        //     $cachedResource->sha256 = $sha256;
+        //     $cachedResource->ipfs_hash = $ipfsHash;
+        //     $cachedResource->file_name = $file_name;
+        //     $cachedResource->file_size = $file_size;
+        //     $cachedResource->save();
+        // } else {
+        //     $ipfsHash = $cachedResource->ipfs_hash;
+        // }
+
+                if ($cachedResource) {
+            /* Existing content-addressed rows keep their original site tag: a chunk
+             * first seen from a public site stays publicly retrievable. */
+            return ['sha256' => $sha256, 'file_size' => $file_size, 'ipfs_hash' => $cachedResource->ipfs_hash];
         }
+
+        /* Private-site content is never IPFS-published: the row keeps its site tag
+         * and gateways never see the bytes. */
+        $ipfsHash = ($siteId && SnsecGuard::isPrivateSite($siteId)) ? null : IPFSService::publishToIpfs($file_size, $contents);
+
+        $file_name = Str::random(40);
+        Storage::disk('cached_resources')->put($file_name, $contents);
+        $cachedResource = new CachedResource();
+        $cachedResource->sha256 = $sha256;
+        $cachedResource->ipfs_hash = $ipfsHash;
+        $cachedResource->file_name = $file_name;
+        $cachedResource->file_size = $file_size;
+        $cachedResource->site_id = $siteId;
+        $cachedResource->save();      
 
         return ['sha256' => $sha256, 'file_size' => $file_size, 'ipfs_hash' => $ipfsHash];
     }
@@ -221,6 +243,16 @@ class ChunkService extends Controller
         if ($fileRetrievedInMeantime)
         return $fileRetrievedInMeantime;
 
+        /* Site tag for the joined file row: inherit a private-site tag from the chunks */
+        $siteId = null;
+        foreach ($chunks as $chunk) {
+            $cr = CachedResource::whereSha256($chunk->sha256)->first();
+            if ($cr && $cr->site_id && SnsecGuard::isPrivateSite($cr->site_id)) {
+                $siteId = $cr->site_id;
+                break;
+            }
+        }   
+
         $full_file_name = Str::random(40);
         $contents = '';
         Storage::disk('cached_resources')->put($full_file_name, $contents);
@@ -256,6 +288,7 @@ class ChunkService extends Controller
             $cachedResource->ipfs_hash = null; 
             $cachedResource->file_name = $full_file_name;
             $cachedResource->file_size = $file_size;
+            $cachedResource->site_id = $siteId;  
             $cachedResource->save();
             return $cachedResource;
         }

@@ -19,6 +19,7 @@ use App\Http\H;
 use App\Services\AdminUiService;
 use App\Services\SiteConfigService;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PrivateSitesAdminController;  
 
 if (! H::isServeronetWelcomeSite()) {
     foreach (H::getUiDomains() as $key => $domain) {
@@ -83,6 +84,18 @@ if (! H::isServeronetWelcomeSite()) {
 
                 Route::get('admin/developed_sites', [PublishSitesController::class, 'developedSites'])
                     ->name($domainRouteNamePrefix.'developed_sites')->middleware('throttle:high_rate');
+
+                Route::get('admin/private_sites', [PrivateSitesAdminController::class, 'index'])
+                    ->name($domainRouteNamePrefix.'admin_private_sites')->middleware('throttle:high_rate');
+
+                Route::post('admin/private_sites/enroll', [PrivateSitesAdminController::class, 'enroll'])
+                    ->name($domainRouteNamePrefix.'admin_private_sites_enroll')->middleware('throttle:low_rate');
+
+                Route::post('admin/private_sites/revoke', [PrivateSitesAdminController::class, 'revoke'])
+                    ->name($domainRouteNamePrefix.'admin_private_sites_revoke')->middleware('throttle:low_rate');
+
+                Route::post('admin/private_sites/generate_invite', [PrivateSitesAdminController::class, 'generateInvite'])
+                    ->name($domainRouteNamePrefix.'admin_private_sites_geninvite')->middleware('throttle:low_rate');
 
                 Route::get('admin/control_panel', [AdminController::class, 'controlPanel'])->name($domainRouteNamePrefix.'control_panel')
                     ->middleware('throttle:high_rate');

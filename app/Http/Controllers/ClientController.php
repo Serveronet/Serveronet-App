@@ -45,6 +45,7 @@ use Throwable;
 use Pdp\Domain;
 use Pdp\TopLevelDomains;
 use Spatie\Url\Url;
+use App\Services\SnsecGuard;         
 
 class ClientController extends Controller
 {
@@ -87,6 +88,14 @@ class ClientController extends Controller
         $message = json_decode($message_json);
         $receivedMessage = new P2pMessage;
         $message_id = $message->message_id;
+
+        /* Enforcement follows the payload's authoritative site, not the (nullable) wrapper */
+        $innerSite = \App\Services\SnsecGuard::innerSiteId($message->json_payload ?? null);
+        $effectiveSite = $message->site_id ?? $innerSite;
+
+        if (SnsecGuard::mustRefuse($request, $effectiveSite) || SnsecGuard::mustRefuse($request, $innerSite)) {
+            return SnsecGuard::forbidden($request, $effectiveSite, 'receive_message');
+        }     
 
         $messagePresent = P2pMessage::where('message_id', $message_id)->first();
 
@@ -285,6 +294,10 @@ class ClientController extends Controller
         if (! $crowdQuery)
             return $this->return_failure('No such a Crowd Query');
 
+        if (SnsecGuard::mustRefuse($request, $crowdQuery->site_id)) {
+            return SnsecGuard::forbidden($request, $crowdQuery->site_id, 'receive_fulfilled_crowd_query');
+        }    
+
         $fulfiller_id = $crowdQueryResult->fulfiller_id;
         $remote_peer_id = $crowdQueryResult->remote_peer_id ?? 'remote_peer_id fallback';
         $trusted_site_peer_token = $crowdQueryResult->trusted_site_peer_token ?? null;
@@ -353,6 +366,12 @@ class ClientController extends Controller
 
         $retrieval_id = $responseData->retrieval_id;
         $payload = $responseData->payload;
+
+        $retrievalRow = ContentRetrieval::where('retrieval_id', $retrieval_id)->first();
+        if ($retrievalRow && SnsecGuard::mustRefuse($request, $retrievalRow->site_id)) {
+            return SnsecGuard::forbidden($request, $retrievalRow->site_id, 'receive_fulfilled_retrieval');
+        }  
+
         // info('$payload');
         // info(Str::limit($payload, 100));
 
@@ -431,6 +450,10 @@ class ClientController extends Controller
                 $cachedResource->file_name = $file_name;
                 $cachedResource->file_size = $file_size;
 
+                if (SnsecGuard::isPrivateSite($retrieval->site_id ?? null)) {
+                    $cachedResource->site_id = $retrieval->site_id;
+                }     
+
                 $cachedResource->save();
 
                 $retrievalSuccessful = true;
@@ -482,6 +505,104 @@ class ClientController extends Controller
         }
     }
 
+    // public function handleCrowdRetrievalOrder(Request $request): void
+    // {
+    //     $requestConfigSet = InternalCallService::unwrapRequestConfigSet();
+
+    //     if (! InternalCallService::isInternalClosureCacheKeyPresent($requestConfigSet)) {
+    //         return;
+    //     }
+
+    //     if (! InternalCallService::isInternalCallCurrent($requestConfigSet)) {
+    //         return;
+    //     }
+
+    //     $internalRequestId = InternalCallService::startInteralRequestReporting(__FUNCTION__);
+
+    //     $address = $requestConfigSet['address'];
+    //     $client_address = $requestConfigSet['client_address'];
+    //     $site_id = $requestConfigSet['site_id'];
+    //     $retrieval_id = $requestConfigSet['retrieval_id'];
+    //     $entity_id = $requestConfigSet['entity_id'] ?? null;
+    //     $ttl = $requestConfigSet['ttl'];
+    //     $originator_peer_id = $requestConfigSet['originator_peer_id'];
+    //     $sha256 = $requestConfigSet['sha256'];
+
+    //     $action_type = $requestConfigSet['action_type'];
+
+    //     try {
+    //         $url = $address;
+
+    //         $client = H::setupClient(H::isTorAddress($url));
+
+    //         $form_params = [
+    //             'site_id' => $site_id,
+    //             'retrieval_id' => $retrieval_id,
+    //             'ttl' => $ttl,
+    //             'sha256' => $sha256,
+    //             'entity_id' => $entity_id,
+    //             'originator_peer_id' => $originator_peer_id,
+    //             'action_type' => $action_type,
+    //         ];
+    //         $options = [
+    //             'timeout' => H::timeoutAdjust(H::isTorAddress($url), 10),
+    //             'form_params' => $form_params,
+    //             'prepare_ip' => true,
+    //         ];
+    //         H::prepareOptions($options, $url);
+
+    //         $response = $client->post($url, $options);
+
+    //         info('json_encode($requestConfigSet)');
+    //         info(json_encode($requestConfigSet));
+    //         info($response->getStatusCode());
+    //         $body = (string) $response->getBody();
+
+    //         $success = false;
+    //         try {
+    //             $body = (string) $response->getBody();
+    //             $decoded_body = json_decode($body);
+    //             $success = false;
+
+    //             if ($decoded_body) {
+    //                 if (property_exists($decoded_body, 'success')) {
+    //                     $success = $decoded_body->success;
+    //                 }
+    //             }
+
+    //             if ($success == true) {
+
+    //                 ClientController::handlePeerIsConnectable($client_address);
+
+    //                 $retrieval_id = $decoded_body->data->retrieval_id;
+    //                 $payload = $decoded_body->data->payload;
+
+    //                 $responseObject = new stdClass;
+    //                 $responseObject->retrieval_id = $retrieval_id;
+    //                 $responseObject->payload = $payload;
+    //                 $responseObject->client_address = $client_address;
+
+    //                 $request = new Request;
+
+    //                 $request->merge([
+    //                     'data' => json_encode($responseObject),
+    //                 ]);
+
+    //                 (new ClientController)->handleReceiveFulfilledRetrieval($request);
+
+    //             }
+    //         } catch (Throwable $th) {
+    //             info($th->getMessage().' '.$th->getFile().' '.$th->getLine());
+    //         }
+
+    //     } catch (Throwable $th) {
+    //         info($th->getMessage().' '.$th->getFile().' '.$th->getLine());
+    //     }
+    //     InternalCallService::endInteralRequestReporting($internalRequestId);
+
+    //     return;
+    // }
+
     public function handleCrowdRetrievalOrder(Request $request): void
     {
         $requestConfigSet = InternalCallService::unwrapRequestConfigSet();
@@ -526,30 +647,57 @@ class ClientController extends Controller
                 'form_params' => $form_params,
                 'prepare_ip' => true,
             ];
-            H::prepareOptions($options, $url);
-
-            $response = $client->post($url, $options);
-
-            info('json_encode($requestConfigSet)');
-            info(json_encode($requestConfigSet));
-            info($response->getStatusCode());
-            $body = (string) $response->getBody();
-
+            $decoded_body = null;
             $success = false;
-            try {
-                $body = (string) $response->getBody();
-                $decoded_body = json_decode($body);
-                $success = false;
 
-                if ($decoded_body) {
-                    if (property_exists($decoded_body, 'success')) {
-                        $success = $decoded_body->success;
+            if (SnsecGuard::isPrivateSite($site_id)) {
+                /* Private retrievals complete inside the SNSEC tunnel */
+                try {
+                    $resultArr = \App\Support\SNSEC\SnsecClient::call($client_address, $site_id, 'request_data_endpoint', $form_params, 15);
+                    $decoded_body = json_decode(json_encode($resultArr));
+                    $success = ! empty($resultArr['success']);
+                    if ($success) {
+                        ClientController::handlePeerIsConnectable($client_address);
                     }
+                } catch (Throwable $snsecTh) {
+                    info('handleCrowdRetrievalOrder snsec '.$client_address.': '.$snsecTh->getMessage());
+                    ClientController::handlePeerNotConnectable($snsecTh, $client_address);
+
+                    return;
                 }
+            } else {
+                H::prepareOptions($options, $url);
 
-                if ($success == true) {
+                $response = $client->post($url, $options);
 
-                    ClientController::handlePeerIsConnectable($client_address);
+
+
+
+
+                info('json_encode($requestConfigSet)');
+                info(json_encode($requestConfigSet));
+                info($response->getStatusCode());
+
+                try {
+                    $body = (string) $response->getBody();
+                    $decoded_body = json_decode($body);
+
+                    if ($decoded_body) {
+                        if (property_exists($decoded_body, 'success')) {
+                            $success = $decoded_body->success;
+                        }
+                    }
+
+
+                    if ($success == true) {
+                        ClientController::handlePeerIsConnectable($client_address);
+                    }
+                } catch (Throwable $th) {
+                    info($th->getMessage().' '.$th->getFile().' '.$th->getLine());
+                }
+            }
+
+            if ($success == true && $decoded_body) {
 
                     $retrieval_id = $decoded_body->data->retrieval_id;
                     $payload = $decoded_body->data->payload;
@@ -565,12 +713,15 @@ class ClientController extends Controller
                         'data' => json_encode($responseObject),
                     ]);
 
+                    /* Private payload already authenticated through the tunnel session */
+                    $request->attributes->set('snsec_admitted', SnsecGuard::isPrivateSite($site_id));
+
                     (new ClientController)->handleReceiveFulfilledRetrieval($request);
 
                 }
-            } catch (Throwable $th) {
-                info($th->getMessage().' '.$th->getFile().' '.$th->getLine());
-            }
+
+
+
 
         } catch (Throwable $th) {
             info($th->getMessage().' '.$th->getFile().' '.$th->getLine());
@@ -578,7 +729,7 @@ class ClientController extends Controller
         InternalCallService::endInteralRequestReporting($internalRequestId);
 
         return;
-    }
+    }  
 
     protected function markRetrievalAsCompleted($retrieval, $payload, $fulfiller_id): void
     {
@@ -661,6 +812,11 @@ class ClientController extends Controller
         $site_id = $request->site_id;
         $action_type = $request->action_type;
         $retrieval_id = $request->retrieval_id;
+
+        if (SnsecGuard::mustRefuse($request, $site_id)
+            || (! $request->attributes->get('snsec_admitted') && SnsecGuard::chunkIsPrivate($sha256))) {
+            return SnsecGuard::forbidden($request, $site_id, 'request_data');
+        }   
 
         info('handlePeerRequestingData '.$action_type.' '.$site_id.' '.$sha256);
         switch ($action_type) {
@@ -786,6 +942,10 @@ class ClientController extends Controller
         $site_id = $request->site_id;
         $page = $request->page;
 
+        if (SnsecGuard::mustRefuse($request, $site_id)) {
+            return SnsecGuard::forbidden($request, $site_id, 'request_modified_between_dates');
+        }
+           
         /* Maximum adjusted for low spec peers - do not increase */
         $perPage = 20;
 
@@ -884,6 +1044,10 @@ class ClientController extends Controller
             return $invalidResult;
         }
 
+        if (SnsecGuard::mustRefuse($request, $site_id)) {
+            return SnsecGuard::notFound();
+        }   
+
         $site = Site::whereSiteId($site_id)->with('most_recent_site_definition')->first();
 
         if ($site?->is_to_be_hosted) {
@@ -925,6 +1089,11 @@ class ClientController extends Controller
             return $this->return_failure('Check not justified');
         }
 
+        if (SnsecGuard::mustRefuse($request, $recordEnvelope->site_id)) {
+            return SnsecGuard::notFound();
+        }
+            
+
         $hostedResources = CachedResource::whereIn('sha256', $hashes)->select('sha256')->get();
 
         $hostedHashes = $hostedResources->pluck('sha256')->toArray();
@@ -961,6 +1130,10 @@ class ClientController extends Controller
 
         $site_id = $request->site_id;
         $site = Site::whereSiteId($site_id)->with('list_entries')->first();
+
+        if (SnsecGuard::mustRefuse($request, $site_id)) {
+            return SnsecGuard::notFound();
+        }   
 
         if (! $site) {
             return $this->return_success(['hosting_state' => false, 'site_is_banned' => false,
@@ -1026,6 +1199,10 @@ class ClientController extends Controller
             return $this->return_failure('Check not justified');
         }
 
+        if (SnsecGuard::mustRefuse($request, $recordEnvelope->site_id)) {
+            return SnsecGuard::forbidden($request, $recordEnvelope->site_id, 'resource_upload');
+        } 
+
         $isJustified = self::isJustified($justification_context, $recordEnvelope, $sha256);
         if (! $isJustified) {
             return $this->return_failure('Upload not justified');
@@ -1046,6 +1223,11 @@ class ClientController extends Controller
                 $cachedResource->sha256 = $sha256;
                 $cachedResource->file_name = $file_name;
                 $cachedResource->file_size = strlen($uploadedFile);
+
+                if (SnsecGuard::isPrivateSite($recordEnvelope->site_id ?? null)) {
+                    $cachedResource->site_id = $recordEnvelope->site_id;
+                }
+                    
 
                 $cachedResource->save();
 

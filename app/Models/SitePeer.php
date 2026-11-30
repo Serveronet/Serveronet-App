@@ -17,6 +17,8 @@ class SitePeer extends Model
         'client_address',
         'site_id',
         'source',
+        'member_visitor_id',
+        'member_verified_at', 
     ];
 
     public function peer()

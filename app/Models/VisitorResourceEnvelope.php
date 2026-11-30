@@ -6,11 +6,15 @@ class VisitorResourceEnvelope
 {
     public function __construct($envelope)
     {
+        $envelope = (object) $envelope;
         $this->record_json = $envelope->record_json;
         $this->signature = $envelope->signature;
         $this->signer_verification_key_base64 = $envelope->signer_verification_key_base64;
 
         $this->grant_record = $envelope->grant_record ?? null;
+
+        $record = is_string($this->record_json) ? json_decode($this->record_json) : null;
+        $this->site_id = is_object($record) ? ($record->_sn_site_id ?? $record->site_id ?? null) : null;
     }
 
     public $record_json;
@@ -21,4 +25,5 @@ class VisitorResourceEnvelope
     
     public $grant_record;
 
+    public $site_id;
 }

@@ -15,6 +15,8 @@ use App\Http\Controllers\TorrentTrackersController;
 use App\Http\H;
 use App\Services\InternalCallService;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\SnsecController;
+use App\Http\Controllers\SnsecTunnelController;  
 
 $SERVE_OWNER_ONLY = config('sn.serve_owner_only');
 $api_token_backend_enabled = config('sn.api_token_backend_enabled');
@@ -86,6 +88,16 @@ Route::post('p2p_api/v1/request_modified_between_dates', [ClientController::clas
 
 Route::post('p2p_api/v1/receive_fulfilled_crowd_query', [ClientController::class, 'handleReceiveFulfilledCrowdQuery'])
     ->middleware('throttle:medium_rate');
+
+/* SNSEC — Private Sites secure peer channel */
+Route::post('p2p_api/v2/snsec_handshake', [SnsecController::class, 'handleHandshake'])
+    ->middleware('throttle:snsec_handshake');
+
+Route::post('p2p_api/v2/snsec_resume', [SnsecController::class, 'handleResume'])
+    ->middleware('throttle:snsec_handshake');
+
+Route::post('p2p_api/v2/snsec_tunnel', [SnsecTunnelController::class, 'handle'])
+    ->middleware(['throttle:high_rate', 'snsec_admitted']);  
 
 /* Client Automation section */
 if ($api_token_backend_enabled) {

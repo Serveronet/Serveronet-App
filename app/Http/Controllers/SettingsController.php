@@ -252,6 +252,10 @@ class SettingsController extends Controller
                 4, 'type' => SettingDataTypes::integer, 'is_advanced' => true];
             break;
 
+            case SettingIds::announce_private_sites: return ['value' => 
+                true, 'type' => SettingDataTypes::boolean, 'is_advanced' => true];
+            break;   
+
             default: return ['value' => 
                 '', 'type' => SettingDataTypes::string, 'is_advanced' => false];
             break;
@@ -429,6 +433,9 @@ class SettingsController extends Controller
             case SettingIds::max_passive_sessions_count: 
                 return 'Max passive sessions count. Set 0 to disable accepting sessions.';
             break;
+            case SettingIds::announce_private_sites: 
+                return 'Announce private sites to the trackers and the self site peer list. Disable to shrink discoverability surface (slower reconnects).';
+            break;   
             
             default:
                 return '';

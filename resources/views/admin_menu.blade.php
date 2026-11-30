@@ -73,8 +73,9 @@
 
                 <x-nav-link :href="domainRoute('developed_sites')" class="ms-1 me-1 underline" :active="domainRouteIs('developed_sites')">Developed
                     Sites</x-nav-link>
-
-
+                    
+                <x-nav-link :href="domainRoute('admin_private_sites')" class="ms-1 me-1 underline"
+                    :active="domainRouteIs('admin_private_sites')">Private Sites</x-nav-link>
 
                 @if (Auth::guard('admin')->check())
                     <x-nav-link :href="domainRoute('admin_logout')" class="ms-1 me-1 underline">Admin Log Out</x-nav-link>

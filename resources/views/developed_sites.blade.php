@@ -144,6 +144,14 @@
 
                             </li>
                             <li>
+                                <div class="mb-3 ms-3 mt-2 form-check">
+                                    <input type="checkbox" class="form-check-input" id="private_site"
+                                        name="private_site" value="1">
+                                    <label class="form-check-label" for="private_site">Private Site
+                                        (SNSEC-gated to granted members)</label>
+                                </div>
+                            </li>  
+                            <li>
                                 <a class="btn btn-outline-secondary m-1 @if (!$symlinkExists) disabled @endif"
                                     target="_blank" href="../developed_sites/{{ $developed_site->developed_site_dir }}"
                                     title="Preview raw version using local Apache server">Local Server Preview</a>

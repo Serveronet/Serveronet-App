@@ -255,6 +255,22 @@ class PublishSitesController extends Controller
 
         $siteConfig->_sn_site_id = $site_id;
 
+        /* Publishing as private */
+        $isPrivatePublish = ($request->input('private_site') ? true : false) || (($siteConfig->site_Is_Private ?? false) === true);
+
+        if ($isPrivatePublish) {
+            if (! \App\Support\SNSEC\Aead::usable()) {
+                return redirect(domainRoute('developed_sites'))->withFragment('#'.$target_site_id)
+                    ->with('error', 'Private sites require SNSEC support (AEAD).')
+                    ->with('site_id', $target_site_id);
+            }
+
+            $siteConfig->site_Is_Private = true;
+
+            $site->is_private = true;
+            $site->save();
+        }     
+
         if ($add_self_as_trusted_site_peer && ! in_array(H::getPublicSelfAddress(), $siteConfig->trusted_Site_Peers)) {
             array_push($siteConfig->trusted_Site_Peers, H::getPublicSelfAddress());
         }
@@ -305,24 +321,34 @@ class PublishSitesController extends Controller
 
                 fclose($stream);
 
-                $storingWasRequired = true;
+                // $storingWasRequired = true;
 
                 $siteResource = new CachedResource;
 
-                if ($fileSize < Consts::maxFileSizeIpfsPublish) {
+                // if ($fileSize < Consts::maxFileSizeIpfsPublish) {
+                //     $ipfsHash = IPFSService::publishToIpfs($fileSize, $contents = $site_disk->get($file));
+                // }
+                /* Private-site bytes are never IPFS-published */
+                if (! $isPrivatePublish && $fileSize < Consts::maxFileSizeIpfsPublish) {
                     $ipfsHash = IPFSService::publishToIpfs($fileSize, $contents = $site_disk->get($file));
-                }
+                }  
 
                 $siteResource->file_name = $file_name;
                 $siteResource->file_size = $fileSize;
                 $siteResource->sha256 = $sha256;
                 $siteResource->ipfs_hash = $ipfsHash ?? null;
+                if ($isPrivatePublish) {
+                    $siteResource->site_id = $site_id;
+                }
+
+                $storingWasRequired = true;  
                 $siteResource->save();
             }
 
             $siteResource->mime_type = H::getMimeTypeByExtension(pathinfo($file, PATHINFO_EXTENSION));
 
-            $chunks = (new ChunkService)->chunkify($site_disk->path($file));
+            // $chunks = (new ChunkService)->chunkify($site_disk->path($file));
+            $chunks = (new ChunkService)->chunkify($site_disk->path($file), $isPrivatePublish ? $site_id : null);   
 
             if ($storingWasRequired) {
                 array_push($modifiedOrNewSiteResources, $sha256);
@@ -435,6 +461,132 @@ class PublishSitesController extends Controller
             ->with('site_id', $site_id);
     }
 
+    // public static function processSiteDefinitionsPendingDistribution($site_id = null, $limit = 10, $pfm = false)
+    // {
+    //     if ($site_id) {
+    //         if ($invalidResult = (new UtilsController)->validatedReturnSiteId(request(), $site_id)) {
+    //             return $invalidResult;
+    //         }
+    //     }
+
+    //     $siteDefinitionBuilder = SiteDefinition::where('is_pending_distribution', true)->orderByDesc('entity_created');
+
+    //     if ($site_id) {
+    //         $siteDefinitionBuilder->whereSiteId($site_id);
+    //     }
+
+    //     $siteDefinition = $siteDefinitionBuilder->first();
+    //     if (! $siteDefinition) {
+    //         H::pfm('No Site Definition is pending distribution', pfm: $pfm);
+
+    //         return;
+    //     }
+
+    //     if (! $site_id) {
+    //         $site_id = $siteDefinition->site_id;
+    //     }
+
+    //     $flChunksHashes = [];
+    //     H::pfm('SD Pending distribution - created TS: '.$siteDefinition->entity_created.' '.$site_id, pfm: $pfm);
+    //     $siteDefinition->distributed_at = now();
+    //     $siteDefinition->is_pending_distribution = false;
+    //     $siteDefinition->save();
+
+    //     $flCollection = collect(json_decode($siteDefinition->file_listing_json));
+
+    //     foreach ($flCollection as $key => $value) {
+    //         $chunks = json_decode($value->chunks_json);
+    //         foreach ($chunks as $key => $chunk) {
+    //             array_push($flChunksHashes, $chunk->sha256);
+    //         }
+    //     }
+
+    //     $peers = (new PeerMixService)->getPeerMix(site_id: $site_id);
+
+    //     H::pfm('Peers: ', pfm: $pfm);
+    //     H::pfm($peers->pluck('client_address'), pfm: $pfm);
+
+    //     foreach ($peers as $key => $peer) {
+    //         info('processSiteDefinitionsPendingDistribution '.$peer->client_address);
+    //         try {
+    //             if (! (new PublishSitesController)->isPeerEagerHostingSite($peer, $site_id, pfm: $pfm = false)) {
+    //                 continue;
+    //             }
+
+    //             $url = H::a($peer->client_address).'p2p_api/v1/check_hashes_hosting_state';
+    //             H::pfm('check_hashes_hosting_state '.$peer->client_address, pfm: $pfm);
+
+    //             $justification_record_json = $siteDefinition->record_json;
+    //             $justification_signature = $siteDefinition->signature;
+    //             $justification_signer_verification_key_base64 = $siteDefinition->signer_verification_key_base64;
+
+    //             $client = H::setupClient(H::isTorAddress($peer->client_address));
+    //             $options = [
+    //                 'timeout' => H::timeoutAdjust(H::isTorAddress($peer->client_address), 10),
+    //                 'form_params' => [
+    //                     'hashes' => $flChunksHashes,
+    //                     'justification_record_json' => $justification_record_json,
+    //                     'justification_signature' => $justification_signature,
+    //                     'justification_signer_verification_key_base64' => $justification_signer_verification_key_base64,
+    //                 ],
+    //                 'prepare_ip' => true,
+    //             ];
+    //             H::prepareOptions($options, $url);
+
+    //             $response = $client->post($url, $options);
+
+    //             $body = (string) $response->getBody();
+    //             H::pfm($body, pfm: $pfm);
+    //             $responseMessage = json_decode($body);
+    //             info('$body');
+    //             info($body);
+
+    //             $success = ($responseMessage)->success;
+    //             info('processSiteDefinitionsPendingDistribution '.$peer->client_address.' $success '.tfyn($success));
+    //             if ($success != true) {
+    //                 continue;
+    //             }
+
+    //             if (! property_exists($responseMessage, 'data')) {
+    //                 continue;
+    //             }
+
+    //             $hashesArray = (array) $responseMessage->data;
+    //             info('processSiteDefinitionsPendingDistribution '.$peer->client_address.' $hashesArray '.count($hashesArray));
+
+    //             H::pfm($peer->client_address.' is Missing: '.count($hashesArray ?? []), pfm: $pfm);
+
+    //             if (count($hashesArray ?? 0) > 0) {
+    //                 foreach ($hashesArray as $key => $sha256) {
+    //                     $pendingAction = PendingAction::where([
+    //                         ['action_type', ActionTypes::upload_site_resource],
+    //                         ['sha256', $sha256],
+    //                         ['state', RecordStates::action_pending],
+    //                         ['client_address', $peer->client_address],
+    //                     ])->first();
+    //                     if (! $pendingAction) {
+    //                         $pendingAction = new PendingAction;
+    //                         $pendingAction->action_type = ActionTypes::upload_site_resource;
+    //                         $pendingAction->sha256 = $sha256;
+    //                         $pendingAction->site_id = $site_id;
+    //                         $pendingAction->client_address = $peer->client_address;
+    //                         $pendingAction->save();
+    //                     }
+    //                 }
+    //             }
+
+    //             H::pfm('Url: '.$url.' Result: '.$response->getStatusCode(), pfm: $pfm);
+    //         } catch (\Throwable $th) {
+    //             info($th->getLine().' '.$th->getFile().' '.$th->getMessage());
+    //             H::pfm('send_message_to_peer '.$th->getFile().' '.$th->getLine(), pfm: $pfm);
+    //             H::pfm('send_message_to_peer '.$th->getMessage(), pfm: $pfm);
+    //         }
+    //     }
+
+    //     $limit--;
+    //     self::processSiteDefinitionsPendingDistribution($site_id, $limit, pfm: $pfm);
+    // }
+
     public static function processSiteDefinitionsPendingDistribution($site_id = null, $limit = 10, $pfm = false)
     {
         if ($site_id) {
@@ -487,33 +639,33 @@ class PublishSitesController extends Controller
                     continue;
                 }
 
-                $url = H::a($peer->client_address).'p2p_api/v1/check_hashes_hosting_state';
-                H::pfm('check_hashes_hosting_state '.$peer->client_address, pfm: $pfm);
+
+
 
                 $justification_record_json = $siteDefinition->record_json;
                 $justification_signature = $siteDefinition->signature;
                 $justification_signer_verification_key_base64 = $siteDefinition->signer_verification_key_base64;
 
-                $client = H::setupClient(H::isTorAddress($peer->client_address));
-                $options = [
-                    'timeout' => H::timeoutAdjust(H::isTorAddress($peer->client_address), 10),
-                    'form_params' => [
+                /* Private sites: the probe travels the SNSEC tunnel */
+                $responseMessage = \App\Services\PeerTransport::post($peer->client_address, $site_id,
+                    'check_hashes_hosting_state', [
+
                         'hashes' => $flChunksHashes,
                         'justification_record_json' => $justification_record_json,
                         'justification_signature' => $justification_signature,
                         'justification_signer_verification_key_base64' => $justification_signer_verification_key_base64,
-                    ],
-                    'prepare_ip' => true,
-                ];
-                H::prepareOptions($options, $url);
+                    ], 10);
+                H::pfm(json_encode($responseMessage), pfm: $pfm);
 
-                $response = $client->post($url, $options);
 
-                $body = (string) $response->getBody();
-                H::pfm($body, pfm: $pfm);
-                $responseMessage = json_decode($body);
-                info('$body');
-                info($body);
+
+
+
+
+
+
+
+
 
                 $success = ($responseMessage)->success;
                 info('processSiteDefinitionsPendingDistribution '.$peer->client_address.' $success '.tfyn($success));
@@ -549,7 +701,7 @@ class PublishSitesController extends Controller
                     }
                 }
 
-                H::pfm('Url: '.$url.' Result: '.$response->getStatusCode(), pfm: $pfm);
+
             } catch (\Throwable $th) {
                 info($th->getLine().' '.$th->getFile().' '.$th->getMessage());
                 H::pfm('send_message_to_peer '.$th->getFile().' '.$th->getLine(), pfm: $pfm);
@@ -559,7 +711,131 @@ class PublishSitesController extends Controller
 
         $limit--;
         self::processSiteDefinitionsPendingDistribution($site_id, $limit, pfm: $pfm);
-    }
+    }      
+
+    // public static function prepareResourcesRepublish($site_id, $limit = 5, $pfm = false)
+    // {
+    //     if ($invalidResult = (new UtilsController)->validatedReturnSiteId(request(), $site_id)) {
+    //         return $invalidResult;
+    //     }
+
+    //     $visitorResources = VisitorResource::where([
+    //         ['site_id', $site_id],
+    //     ])->get();
+
+    //     $visitorResourceChunksHashes = [];
+    //     $siteResourceChunksHashes = [];
+    //     $resourceChunksHashesMap = [];
+
+    //     foreach ($visitorResources as $key => $visitorResource) {
+    //         $chunks = json_decode($visitorResource->chunks_json);
+    //         foreach ($chunks as $key => $chunk) {
+    //             array_push($visitorResourceChunksHashes, $chunk->sha256);
+    //         }
+    //     }
+
+    //     $visitorResourceChunksHashes = array_unique($visitorResourceChunksHashes);
+
+    //     $cachedResources = CachedResource::whereIn('sha256', $visitorResourceChunksHashes)->select('sha256')->get();
+
+    //     $visitorResourceChunksHashes = $cachedResources->pluck('sha256')->toArray();
+
+    //     foreach ($visitorResourceChunksHashes as $key => $hash) {
+    //         $resourceChunksHashesMap[$hash] = ActionTypes::upload_visitor_resource;
+    //     }
+
+    //     $site = Site::whereSiteId($site_id)->with('most_recent_site_definition')->first();
+    //     $flCollection = collect(json_decode($site->most_recent_site_definition->file_listing_json));
+
+    //     foreach ($flCollection as $key => $resource) {
+    //         $chunks = json_decode($resource->chunks_json);
+    //         foreach ($chunks as $key => $chunk) {
+    //             array_push($siteResourceChunksHashes, $chunk->sha256);
+    //         }
+    //     }
+
+    //     foreach ($siteResourceChunksHashes as $key => $hash) {
+    //         $resourceChunksHashesMap[$hash] = ActionTypes::upload_site_resource;
+    //     }
+
+    //     if (empty($resourceChunksHashesMap)) {
+    //         info('$resourceChunksHashesMap is empty');
+
+    //         return;
+    //     }
+
+    //     $peers = (new PeerMixService)->getPeerMix(site_id: $site_id);
+
+    //     H::pfm($peers, pfm: $pfm);
+
+    //     foreach ($peers as $key => $peer) {
+    //         try {
+    //             if (! (new PublishSitesController)->isPeerEagerHostingSite($peer, $site_id, pfm: $pfm = false)) {
+    //                 continue;
+    //             }
+
+    //             $url = H::a($peer->client_address).'p2p_api/v1/check_hashes_hosting_state';
+    //             H::pfm('check_hashes_hosting_state '.$peer->client_address, pfm: $pfm);
+
+    //             $client = H::setupClient(H::isTorAddress($peer->client_address));
+    //             $options = [
+    //                 'timeout' => H::timeoutAdjust(H::isTorAddress($peer->client_address), 10),
+    //                 'form_params' => [
+    //                     'hashes' => array_keys($resourceChunksHashesMap),
+    //                 ],
+    //                 'prepare_ip' => true,
+    //             ];
+    //             H::prepareOptions($options, $url);
+    //             $response = $client->post($url, $options);
+
+    //             $body = (string) $response->getBody();
+    //             H::pfm($body, pfm: $pfm);
+    //             $responseMessage = json_decode($body);
+    //             $success = ($responseMessage)->success;
+
+    //             if ($success != true) {
+    //                 continue;
+    //             }
+
+    //             if (! property_exists($responseMessage, 'data')) {
+    //                 continue;
+    //             }
+
+    //             $hashesArray = (array) $responseMessage->data;
+
+    //             H::pfm($peer->client_address.' is Missing: '.count($hashesArray ?? []), pfm: $pfm);
+
+    //             if (count($hashesArray ?? 0) > 0) {
+    //                 foreach ($hashesArray as $key => $sha256) {
+
+    //                     $action_type = $resourceChunksHashesMap[$hash];
+
+    //                     $pendingAction = PendingAction::where([
+    //                         ['action_type', $action_type],
+    //                         ['sha256', $sha256],
+    //                         ['state', RecordStates::action_pending],
+    //                         ['client_address', $peer->client_address],
+    //                     ])->first();
+
+    //                     if (! $pendingAction) {
+    //                         $pendingAction = new PendingAction;
+    //                         $pendingAction->action_type = $action_type;
+    //                         $pendingAction->sha256 = $sha256;
+    //                         $pendingAction->site_id = $site_id;
+    //                         $pendingAction->client_address = $peer->client_address;
+    //                         $pendingAction->save();
+    //                     }
+    //                 }
+    //             }
+
+    //             H::pfm('Url: '.$url.' Result: '.$response->getStatusCode(), pfm: $pfm);
+    //         } catch (\Throwable $th) {
+    //             info($th->getMessage().' '.$th->getFile().' '.$th->getLine());
+    //             H::pfm('send_message_to_peer '.$th->getFile().' '.$th->getLine(), pfm: $pfm);
+    //             H::pfm('send_message_to_peer '.$th->getMessage(), pfm: $pfm);
+    //         }
+    //     }
+    // }
 
     public static function prepareResourcesRepublish($site_id, $limit = 5, $pfm = false)
     {
@@ -622,23 +898,24 @@ class PublishSitesController extends Controller
                     continue;
                 }
 
-                $url = H::a($peer->client_address).'p2p_api/v1/check_hashes_hosting_state';
-                H::pfm('check_hashes_hosting_state '.$peer->client_address, pfm: $pfm);
 
-                $client = H::setupClient(H::isTorAddress($peer->client_address));
-                $options = [
-                    'timeout' => H::timeoutAdjust(H::isTorAddress($peer->client_address), 10),
-                    'form_params' => [
-                        'hashes' => array_keys($resourceChunksHashesMap),
-                    ],
-                    'prepare_ip' => true,
-                ];
-                H::prepareOptions($options, $url);
-                $response = $client->post($url, $options);
 
-                $body = (string) $response->getBody();
-                H::pfm($body, pfm: $pfm);
-                $responseMessage = json_decode($body);
+
+
+
+
+
+
+
+
+
+
+
+
+                /* Private sites: the probe travels the SNSEC tunnel */
+                $responseMessage = \App\Services\PeerTransport::post($peer->client_address, $site_id,
+                    'check_hashes_hosting_state', ['hashes' => array_keys($resourceChunksHashesMap)], 10);
+                H::pfm(json_encode($responseMessage), pfm: $pfm);
                 $success = ($responseMessage)->success;
 
                 if ($success != true) {
@@ -676,29 +953,56 @@ class PublishSitesController extends Controller
                     }
                 }
 
-                H::pfm('Url: '.$url.' Result: '.$response->getStatusCode(), pfm: $pfm);
+
             } catch (\Throwable $th) {
                 info($th->getMessage().' '.$th->getFile().' '.$th->getLine());
                 H::pfm('send_message_to_peer '.$th->getFile().' '.$th->getLine(), pfm: $pfm);
                 H::pfm('send_message_to_peer '.$th->getMessage(), pfm: $pfm);
             }
         }
-    }
+    } 
+
+    // public function isPeerEagerHostingSite($peer, $site_id, $pfm = false): bool
+    // {
+    //     H::pfm('check_site_hosting_eagerness '.$peer->client_address, pfm: $pfm);
+    //     $url = H::a($peer->client_address).'p2p_api/v1/check_site_hosting_eagerness';
+    //     $client = H::setupClient(H::isTorAddress($peer->client_address));
+    //     $options = [
+    //         'timeout' => H::timeoutAdjust(H::isTorAddress($peer->client_address), 10),
+    //         'form_params' => ['site_id' => $site_id],
+    //         'prepare_ip' => true,
+    //     ];
+    //     H::prepareOptions($options, $url);
+    //     $response = $client->post($url, $options);
+    //     $body = (string) $response->getBody();
+    //     $responseMessage = json_decode($body);
+    //     $success = ($responseMessage)->success;
+
+    //     if ($success != true) {
+    //         return false;
+    //     }
+
+    //     if (! $responseMessage->data->eager == 'true') {
+    //         return false;
+    //     }
+
+    //     return true;
+    // }
 
     public function isPeerEagerHostingSite($peer, $site_id, $pfm = false): bool
     {
         H::pfm('check_site_hosting_eagerness '.$peer->client_address, pfm: $pfm);
-        $url = H::a($peer->client_address).'p2p_api/v1/check_site_hosting_eagerness';
-        $client = H::setupClient(H::isTorAddress($peer->client_address));
-        $options = [
-            'timeout' => H::timeoutAdjust(H::isTorAddress($peer->client_address), 10),
-            'form_params' => ['site_id' => $site_id],
-            'prepare_ip' => true,
-        ];
-        H::prepareOptions($options, $url);
-        $response = $client->post($url, $options);
-        $body = (string) $response->getBody();
-        $responseMessage = json_decode($body);
+        $responseMessage = \App\Services\PeerTransport::post($peer->client_address, $site_id,
+            'check_site_hosting_eagerness', ['site_id' => $site_id], 10);
+
+
+
+
+
+
+
+
+
         $success = ($responseMessage)->success;
 
         if ($success != true) {
@@ -710,7 +1014,7 @@ class PublishSitesController extends Controller
         }
 
         return true;
-    }
+    }  
 
     public function exportSiteConfigJson(Request $request, $withRedirect = true)
     {

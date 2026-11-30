@@ -8,7 +8,7 @@ class CachedResource extends Model
 {
     protected $fillable = [
         'sha256',
-
+        'site_id',    
     ];
 
     public static $publicProperties = [

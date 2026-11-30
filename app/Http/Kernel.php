@@ -71,5 +71,6 @@ class Kernel extends HttpKernel
         'first_run_completed' => \App\Http\Middleware\EnsureFirstRunCompleted::class,
         'single_site_id' => \App\Http\Middleware\SingleSiteId::class,
         'no-cache' => \App\Http\Middleware\NoCache::class,
+        'snsec_admitted' => \App\Http\Middleware\SnsecAdmitted::class,
     ];
 }

@@ -35,6 +35,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use stdClass;
+use App\Services\SnsecGuard;  
 
 class BackendController extends Controller
 {
@@ -690,7 +691,7 @@ class BackendController extends Controller
         }
         $chunks = [];
 
-        $chunks = (new ChunkService)->chunkify(tmpPath: $tmpPath);
+        $chunks = (new ChunkService)->chunkify(tmpPath: $tmpPath, siteId: $site_id);
 
         $original_file_name = $uploadedFile->getClientOriginalName();
 
@@ -705,7 +706,8 @@ class BackendController extends Controller
             $file_name = Str::random(40);
             Storage::putFileAs('cached_resources', $uploadedFile, $file_name);
 
-            if ($file_size < Consts::maxFileSizeIpfsPublish) {
+            /* Private-site bytes are never IPFS-published */
+            if (! SnsecGuard::isPrivateSite($site_id) && $file_size < Consts::maxFileSizeIpfsPublish) { 
                 $ipfsHash = IPFSService::publishToIpfs(
                     fileSize: Storage::disk('cached_resources')->size($file_name),
                     contents: Storage::disk('cached_resources')->get($file_name)
@@ -717,6 +719,9 @@ class BackendController extends Controller
             $cachedResource->ipfs_hash = $ipfsHash ?? null;
             $cachedResource->file_name = $file_name;
             $cachedResource->file_size = $file_size;
+            if (SnsecGuard::isPrivateSite($site_id)) {
+                $cachedResource->site_id = $site_id;
+            }  
 
             $cachedResource->save();
 

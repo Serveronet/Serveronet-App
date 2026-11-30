@@ -7,6 +7,8 @@ use App\Http\H;
 use App\Models\PqKeySet;
 use ParagonIE\PQCrypto\Compat;
 use ParagonIE\PQCrypto\MLDSA65\SigningKey;
+use ParagonIE\PQCrypto\XWing\DecapsulationKey;
+use ParagonIE\PQCrypto\XWing\EncapsulationKey;  
 
 class PQCryptoService extends Controller
 {
@@ -41,14 +43,43 @@ class PQCryptoService extends Controller
         return $pqKeySet;
     }
 
+    // public function isCryptoCorrectVerKey($base64VerificationKey, $message, $base64Signature): bool
+    // {
+    //     $verificationKeyBytes = base64_decode($base64VerificationKey);
+    //     $binarySignature = base64_decode($base64Signature);
+    //     $valid = Compat::mldsa65_verify($verificationKeyBytes, $binarySignature, $message);
+
+    //     return $valid;
+    // }
+
     public function isCryptoCorrectVerKey($base64VerificationKey, $message, $base64Signature): bool
     {
-        $verificationKeyBytes = base64_decode($base64VerificationKey);
-        $binarySignature = base64_decode($base64Signature);
-        $valid = Compat::mldsa65_verify($verificationKeyBytes, $binarySignature, $message);
+        try {
+            $verificationKeyBytes = base64_decode($base64VerificationKey);
+            $binarySignature = base64_decode($base64Signature);
+            if ($verificationKeyBytes === false || $binarySignature === false) {
+                return false;
+            }
+            $valid = Compat::mldsa65_verify($verificationKeyBytes, $binarySignature, $message);
 
-        return $valid;
+            return $valid;
+        } catch (\Throwable) {
+            return false;
+        }
     }
+
+    /* X-Wing (hybrid ML-KEM-768 + X25519) KEM operations for the SNSEC handshake.
+     * Ephemeral-only: keypairs are fresh per handshake, no persistent identity KEM keys. */
+    public function kemEncapsulateTo(string $encapsulationKeyBytes): array
+    {
+        $result = Compat::xwing_encaps(new EncapsulationKey($encapsulationKeyBytes));
+        return ['shared_key' => $result['sharedKey'], 'ciphertext' => $result['ciphertext']];
+    }
+
+    public function kemDecapsulate(string $decapsulationKeyBytes, string $ciphertext): string
+    {
+        return Compat::xwing_decaps(new DecapsulationKey($decapsulationKeyBytes), $ciphertext);
+    } 
 
     public function generateSignature($encryptedSeedHolder, $message_json): string
     {

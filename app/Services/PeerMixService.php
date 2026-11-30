@@ -36,6 +36,13 @@ class PeerMixService extends Controller
     function getPeerMix($site_id, $excludedPeers = []): Collection 
     {
         $peerMixSize = 15;
+
+        /* For private sites prefer roster-verified member peers, fall back to tracker candidates */
+        $privateSite = Site::whereSiteId($site_id)->first(); //TODO Revew
+        if ($privateSite && $privateSite->is_private) {
+            return $this->getMemberPreferringPeerMix($site_id, $excludedPeers, $peerMixSize); 
+        }
+
         $minReputation = -100;
         
         $useSitePeersEnabledInSettings = H::getSettVal(SettingIds::use_source_site_peers);
@@ -194,4 +201,40 @@ class PeerMixService extends Controller
 
         return $uniquePeers;
     }
+
+    /* Private site mix: roster-verified SitePeers first (member_verified_at, recency order),
+     * tracker candidates fill remaining slots (still gated by admission on arrival). */
+    protected function getMemberPreferringPeerMix($site_id, $excludedPeers, int $peerMixSize): Collection //TODO Review
+    {
+        $memberPeers = SitePeer::whereSiteId($site_id)
+            ->withoutArchived()->withoutSelf()
+            ->whereNotNull('member_verified_at')
+            ->orderByDesc('member_verified_at')
+            ->with('peer')
+            ->get();
+
+        $mix = $memberPeers->take($peerMixSize);
+
+        if ($mix->count() < $peerMixSize && H::getSettVal(SettingIds::use_source_trackers)) {
+            $trackerPeersRC = (new TorrentService)->getUpdatedTrackerSitePeers($site_id);
+            $trackerPeers = $trackerPeersRC->data ?? [];
+            foreach (($trackerPeers['hosting'] ?? []) as $trackerHostingPeer) {
+                $sitePeer = new SitePeer([
+                    'client_address' => H::prepareIp($trackerHostingPeer['ip']).':'.$trackerHostingPeer['port'],
+                    'site_id' => $site_id,
+                    'source' => 'tracker',
+                ]);
+                $sitePeer->debug_source = 'trackers_candidate';
+                $mix = $mix->push($sitePeer);
+                if ($mix->count() >= $peerMixSize) {
+                    break;
+                }
+            }
+        }
+
+        $mix = $mix->whereNotIn('client_address', H::getSelfAddresses());
+        $mix = $mix->whereNotIn('client_address', $excludedPeers);
+
+        return $mix->unique(fn ($item) => $item->client_address)->values();
+    }  
 }

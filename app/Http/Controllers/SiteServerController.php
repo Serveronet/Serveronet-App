@@ -36,6 +36,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Throwable;
+use Illuminate\Support\Facades\App;  
 
 class SiteServerController extends Controller
 {

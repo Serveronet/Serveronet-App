@@ -6,13 +6,18 @@ class SiteDefinitionEnvelope
 {
     public function __construct($envelope)
     {
+        $envelope = (object) $envelope;       
         $this->record_json = $envelope->record_json;
         $this->signature = $envelope->signature;
         $this->signer_verification_key_base64 = $envelope->signer_verification_key_base64;
         // $this->grant_record = $envelope->grant_record;
+
+        $record = is_string($this->record_json) ? json_decode($this->record_json) : null;
+        $this->site_id = is_object($record) ? ($record->_sn_site_id ?? $record->site_id ?? null) : null;
     }
 
     public $record_json;
     public $signature;
     public $signer_verification_key_base64;
+    public $site_id;   
 }

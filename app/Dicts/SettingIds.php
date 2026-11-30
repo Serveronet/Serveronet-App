@@ -115,6 +115,8 @@ class SettingIds
     public const announce_self_as_tracker_site_peer = 'announce_self_as_tracker_site_peer';
 
     public const max_passive_sessions_count = 'max_passive_sessions_count';
+
+    public const announce_private_sites = 'announce_private_sites';
     
     
     public static function getConstants()
