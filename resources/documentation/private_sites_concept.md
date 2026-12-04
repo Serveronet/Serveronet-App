@@ -255,7 +255,14 @@ The deliverable of this concept — an inventory of client additions, keyed to t
 
 ### 7.4 Administration UX and provisioning
 
-- **`/admin/private_sites` panel (O):** per-site roster (from grants, with live/revoked/owner/admin states and grant tables), enroll-by-visitor_id (optional table override), revoke (tombstones live grants) — with the tombstone semantics spelled out for site admins — identity generation download (`seed` + `visitor_id`), audit log.
+- **`/admin/private_sites` menu (O):** a navbar dropdown grouping three surfaces — **Private Site Membership**
+  (`/admin/private_sites/membership`, the UI twin of `sn:set-member-identity`: pick a known site, or create a
+  site shell from `site_id` and bind a locally-held member identity, marking the site private), **Private Sites
+  Ownership** (`/admin/private_sites/ownership`: per-site roster from grants with live/revoked/owner/admin states,
+  enroll-by-`visitor_id`, revoke-as-tombstone with the semantics spelled out for site admins, and the
+  seed+`visitor_id` invite download), and a dedicated **Audit Log** grid (`/admin/private_audit`, a
+  `livewire-powergrid` table with reload / bulk-delete / clear-all and 3-second autoreload like the app's other
+  grids).
 - **Publish flow (M):** "Private Site" checkbox on developed-site publishing; refuses when no AEAD is usable; sets the config flag and `sites.is_private`; nothing else changes (no forced auth, no genesis ceremony).
 - **Console (O/M):** `sn:gen-identity` (seed + id + vk, offline), `sn:manage-roster {site} list|enroll|revoke`, `sn:set-member-identity {site} {visitor}` bootstrap hint.
 - **Client setting (O):** `announce_private_sites` (link discretion only). There is deliberately no SNSEC on/off switch: private-site operation is unconditional and fail-closed.

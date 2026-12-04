@@ -11,7 +11,7 @@ If this file disagrees with the code, the code wins — update this file.
 
 1. Read `resources/documentation/private_sites_concept.md` (the spec).
 2. Read this file: decisions §1, checklist §3, deviations §4, changelog §5, gaps §3.9.
-3. Tests: `php vendor/bin/pest tests/Feature/PrivateSitesTest.php` (23 tests, green at last checkpoint).
+3. Tests: `php vendor/bin/pest tests/Feature/PrivateSitesTest.php` (24 tests, green at last checkpoint).
    The suite runs on the dev sqlite DB **without auto-migrating** — after any change under
    `database/migrations/` run `php artisan migrate:fresh --force` again or tests hit the stale schema.
    Full Feature suite: `php -d upload_max_filesize=12M -d post_max_size=30M vendor/bin/pest tests/Feature` —
@@ -172,10 +172,26 @@ Session rows: `snsec_sessions` (responder: keys encrypt()'d at rest, per-site li
 - `sn:set-member-identity {site} {visitor}` — stores the `sites.snsec_local_member_id` bootstrap hint.
 
 ### Admin UI (concept §7.4)
-- `admin/private_sites` (`PrivateSitesAdminController`, auth_admin): roster table (state/tables/last update),
-  enroll form (visitor_id + optional table), revoke (tombstone) with the **admin-facing explanation of
-  tombstone semantics** (revocation effective wherever the newer deleted version is held; replication lag
-  is the admission window), identity download (`seed` + `visitor_id`), audit table (last 50).
+"Private Sites" is a **navbar dropdown** (`admin_menu.blade.php`) with three items, each a distinct page
+(`PrivateSitesAdminController`, auth_admin):
+- **Private Site Membership** — `admin/private_sites/membership` (GET) + `membership` (POST → `membershipAssign`).
+  The UI equivalent of `sn:set-member-identity`: pick a **known site** from a dropdown, or supply a
+  `site_id` + `create_shell=1` to first create a shell Site exactly like a first browser visit would
+  (`is_published=true`, `is_to_be_hosted` when dev node), then set `snsec_local_member_id` (the local member
+  identity) and `is_private=true`. Validates the visitor holds a local `encrypted_seed`. Reports the bootstrap
+  hint vs synced-grant membership state; lists current `snsec_local_member_id` assignments. View:
+  `admin_private_membership.blade.php`.
+- **Private Sites Ownership** — `admin/private_sites/ownership` (was `admin/private_sites/index`): per-private-site
+  roster table (live/revoked/owner/admin states + grant tables), enroll (visitor_id + optional table, defaults
+  `_sn_membership` sentinel), revoke (tombstones live grants) with the **admin-facing tombstone-semantics**
+  explanation, and the identity-download invite. Links out to the dedicated Audit Log filtered to the site.
+  View: `admin_private_sites.blade.php`.
+- **Audit Log** — `admin/private_audit`, a `livewire-powergrid` table (`PrivateSitesAuditTable`,
+  `tableName='private_sites_audit'`) over `audit_log`: searchable columns (site/event/visitor/address/details),
+  filters (event, site_id, created_at datetimepicker), per-row checkbox + header buttons **🔄 reload**,
+  **🗑 bulk-delete** and **🧹 clear-all** (site-scoped when opened via a site), plus the shared
+  `<livewire:auto-refresh tableName="private_sites_audit">` 3s autoreload — matching the other grids. Optional
+  `?site_id=` pre-filter. View: `private_audit.blade.php`.
 - `resources/views/developed_sites.blade.php`: `private_site` checkbox only. Publishing private refuses when
   AEAD is unusable; sets config flag + `sites.is_private`; **does not** touch
   `site_Requires_Authentication`, staleness or genesis state (there is none).
@@ -245,7 +261,9 @@ P1 ✅ · P2 (UX polish: roster diff, last-seen aggregation, browser gateway) �
       resolved by IP as well as URL (`AuditService::hitReputation`)
 
 ### 3.8 Testing
-- [x] `tests/Feature/PrivateSitesTest.php` — **23 tests / 112 assertions**, `DatabaseTransactions`:
+- [x] `tests/Feature/PrivateSitesTest.php` — **24 tests / 125 assertions**, `DatabaseTransactions`:
+      membership UI (pages render, assign hint+private on known site, shell creation for unknown
+      site, seedless-visitor rejection, Sites-admin grid shows Private column),
       bidirectional `SitePeer::noteMemberVerified` marking (new/existing/self cases + mix query),
       AEAD seal/open/tamper; KeySchedule determinism/site-binding/transcript separation; ephemeral X-Wing
       roundtrip + non-determinism + wrong-key; roster-from-grants (live/tombstoned/owner/admins, memberIds);
@@ -294,6 +312,18 @@ P1 ✅ · P2 (UX polish: roster diff, last-seen aggregation, browser gateway) �
 
 ## 5. Changelog (append newest on top, one entry per phase)
 
+- **2026-12-04 (UI expansion + test merge)** Replaced the working tree with the merged fork
+  (`Private-Sites` @ remote, keeping vendor/.env/storage) and layered the admin UX on it: "Private Sites"
+  became a navbar dropdown — **Private Site Membership** (`/admin/private_sites/membership` UI twin of
+  `sn:set-member-identity`, incl. visit-like shell-site creation from `site_id`+`visitor_id`), **Private
+  Sites Ownership** (former panel, inline audit table removed) and **Audit Log** as a dedicated
+  `livewire-powergrid` table (`PrivateSitesAuditTable`: reload/bulk-delete/clear-all + shared autoreload,
+  optional `?site_id=` filter). `SitesAdminTable` gained a sortable **Private** column (✓/empty, after
+  "Is to be hosted"). `tests/Feature/PrivateSitesTest.php` merged with remote commit `5a71ff4`
+  ("Additional tests": member-verified marking + local handshake smoke) as a common superset — remote file
+  taken as base, membership-UI test appended → **24 tests / 125 assertions green**; Feature suite delta vs
+  remote is test-additions only.
+
 - **2026-12-03 (design-flaw fix)** Requester-side member marking was missing (only the responder's
   `markMemberPeer` wrote `member_verified_at`), leaving `getMemberPreferringPeerMix` permanently empty
   for dial-only/new-member nodes — the concept's "prefers its last handshake-verified peers" promise
@@ -332,7 +362,7 @@ P1 ✅ · P2 (UX polish: roster diff, last-seen aggregation, browser gateway) �
 
 ## 6. Verification log
 
-- `php vendor/bin/pest tests/Feature/PrivateSitesTest.php` → **23 passed (112 assertions)** at this checkpoint.
+- `php vendor/bin/pest tests/Feature/PrivateSitesTest.php` → **24 passed (125 assertions)** at this checkpoint.
 - `php -d upload_max_filesize=12M -d post_max_size=30M vendor/bin/pest tests/Feature` → 26 passed / 5 failed —
   identical to the baseline failure set (§0.3); no regressions attributable to this work.
 - `php artisan migrate:fresh --force` on `database/database.sqlite` → clean (after the guarded-migration +

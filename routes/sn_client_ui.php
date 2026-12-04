@@ -85,8 +85,17 @@ if (! H::isServeronetWelcomeSite()) {
                 Route::get('admin/developed_sites', [PublishSitesController::class, 'developedSites'])
                     ->name($domainRouteNamePrefix.'developed_sites')->middleware('throttle:high_rate');
 
-                Route::get('admin/private_sites', [PrivateSitesAdminController::class, 'index'])
-                    ->name($domainRouteNamePrefix.'admin_private_sites')->middleware('throttle:high_rate');
+                Route::get('admin/private_sites/membership', [PrivateSitesAdminController::class, 'membership'])
+                    ->name($domainRouteNamePrefix.'admin_private_sites_membership')->middleware('throttle:high_rate');
+
+                Route::post('admin/private_sites/membership', [PrivateSitesAdminController::class, 'membershipAssign'])
+                    ->name($domainRouteNamePrefix.'admin_private_sites_membership_assign')->middleware('throttle:low_rate');
+
+                Route::get('admin/private_sites/ownership', [PrivateSitesAdminController::class, 'ownership'])
+                    ->name($domainRouteNamePrefix.'admin_private_sites_ownership')->middleware('throttle:high_rate');
+
+                Route::get('admin/private_audit', [PrivateSitesAdminController::class, 'audit'])
+                    ->name($domainRouteNamePrefix.'admin_private_audit')->middleware('throttle:high_rate');
 
                 Route::post('admin/private_sites/enroll', [PrivateSitesAdminController::class, 'enroll'])
                     ->name($domainRouteNamePrefix.'admin_private_sites_enroll')->middleware('throttle:low_rate');

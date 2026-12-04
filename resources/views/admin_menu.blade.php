@@ -74,8 +74,26 @@
                 <x-nav-link :href="domainRoute('developed_sites')" class="ms-1 me-1 underline" :active="domainRouteIs('developed_sites')">Developed
                     Sites</x-nav-link>
                     
-                <x-nav-link :href="domainRoute('admin_private_sites')" class="ms-1 me-1 underline"
-                    :active="domainRouteIs('admin_private_sites')">Private Sites</x-nav-link>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle ms-1 me-1 underline" href="#" role="button" data-bs-toggle="dropdown"
+                        aria-expanded="false">
+                        Private Sites
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li>
+                            <x-nav-link :href="domainRoute('admin_private_sites_membership')" class="ms-3 me-1"
+                                :active="request()->routeIs('admin_private_sites_membership')">Private Site Membership</x-nav-link>
+                        </li>
+                        <li>
+                            <x-nav-link :href="domainRoute('admin_private_sites_ownership')" class="ms-3 me-1"
+                                :active="request()->routeIs('admin_private_sites_ownership')">Private Sites Ownership</x-nav-link>
+                        </li>
+                        <li>
+                            <x-nav-link :href="domainRoute('admin_private_audit')" class="ms-3 me-1"
+                                :active="request()->routeIs('admin_private_audit')">Audit Log</x-nav-link>
+                        </li>
+                    </ul>
+                </li>
 
                 @if (Auth::guard('admin')->check())
                     <x-nav-link :href="domainRoute('admin_logout')" class="ms-1 me-1 underline">Admin Log Out</x-nav-link>

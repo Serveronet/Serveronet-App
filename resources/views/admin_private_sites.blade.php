@@ -1,4 +1,4 @@
-@extends('layouts.app', ['banner' => 'Private Sites', 'help_tag' => \App\Dicts\DocsMapping::sites_development])
+@extends('layouts.app', ['banner' => 'Private Sites Ownership', 'help_tag' => \App\Dicts\DocsMapping::sites_development])
 
 @section('content')
     <div class="ms-2 me-2">
@@ -26,7 +26,11 @@
                 admitting the former member; until the tombstone replicates, other members' nodes may still admit them.
             </div>
 
-            <div class="h5">Roster — {{ $site->site_id }}</div>
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="h5 mb-0">Roster — {{ $site->site_id }}</div>
+                <a class="btn btn-sm btn-outline-secondary"
+                    href="{{ domainRoute('admin_private_audit') }}?site_id={{ $site->site_id }}">Audit Log</a>
+            </div>
 
             <table class="table table-striped table-sm">
                 <thead>
@@ -99,36 +103,36 @@
                 </div>
             </div>
 
-            <div class="h6 mt-4">Audit log (last 50)</div>
-            <table class="table table-sm">
-                <thead>
-                    <tr>
-                        <th>When</th>
-                        <th>Event</th>
-                        <th>Visitor</th>
-                        <th>Address</th>
-                        <th>Details</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($audit as $row)
-                        <tr>
-                            <td>{{ $row->created_at }}</td>
-                            <td>{{ $row->event }}</td>
-                            <td style="font-family:monospace">{{ $row->visitor_id }}</td>
-                            <td>{{ $row->client_address }}</td>
-                            <td><small>{{ \Illuminate\Support\Str::limit($row->details_json, 120) }}</small></td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         @endif
 
         @if (count($sites) > 1 || ($site && $sites->count() > 1))
             <div class="h6 mt-3">Switch site</div>
             @foreach ($sites as $s)
                 <a class="btn btn-sm @if ($site && $s->site_id == $site->site_id) btn-secondary @else btn-outline-secondary @endif mb-1"
-                    href="{{ domainRoute('admin_private_sites') }}?site_id={{ $s->site_id }}">{{ $s->site_id }}</a>
+                    href="{{ domainRoute('admin_private_sites_ownership') }}?site_id={{ $s->site_id }}">{{ $s->site_id }}</a>
             @endforeach
         @endif
     </div>

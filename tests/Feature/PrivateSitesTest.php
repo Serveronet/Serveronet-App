@@ -666,6 +666,55 @@ test('audit events are recorded for refusals and handshakes', function () {
     expect($v1)->toBeGreaterThanOrEqual(1)->and($nm)->toBeGreaterThanOrEqual(1);
 });
 
+test('membership UI mirrors set-member-identity and can shell unknown sites', function () {
+    [$site, $owner] = privSiteWithAdmins(private: false);
+    $member = privMemberVisitor(privIdentity());
+    $ghostSite = privIdentity()->hashed_id;
+    $unguarded = privIdentity()->hashed_id;
+
+    \App\Models\Admin::createDummyAdminForTests();
+    $this->actingAs(\App\Models\Admin::first(), 'admin');
+
+    $this->get('/admin/private_sites/membership')->assertOk();
+    $this->get('/admin/private_sites/ownership')->assertOk();
+    $this->get('/admin/private_audit')->assertOk();
+    expect($this->get('/admin/admin_sites')->getContent())->toContain('>Private<');
+
+    /* existing site: hint + private flag (command semantics) */
+    $this->post('/admin/private_sites/membership', [
+        'site_id' => $site->site_id, 'visitor_id' => $member->visitor_id, 'create_shell' => 0,
+    ])->assertRedirect();
+    $site->refresh();
+    expect($site->snsec_local_member_id)->toBe($member->visitor_id)->and((bool) $site->is_private)->toBeTrue();
+
+    /* unknown site without the shell flag must not create anything */
+    $this->post('/admin/private_sites/membership', [
+        'site_id' => $unguarded, 'visitor_id' => $member->visitor_id, 'create_shell' => 0,
+    ]);
+    expect(Site::whereSiteId($unguarded)->exists())->toBeFalse();
+
+    /* unknown site with shell flag: visit-like shell + identity in one step */
+    $this->post('/admin/private_sites/membership', [
+        'site_id' => $ghostSite, 'visitor_id' => $member->visitor_id, 'create_shell' => 1,
+    ]);
+    $shell = Site::whereSiteId($ghostSite)->first();
+    expect($shell)->not->toBeNull()
+        ->and((bool) $shell->is_published)->toBeTrue()
+        ->and((bool) $shell->is_private)->toBeTrue()
+        ->and($shell->snsec_local_member_id)->toBe($member->visitor_id);
+
+    /* visitor without a local seed is rejected */
+    $noSeed = new Visitor;
+    $noSeed->password = '';
+    $noSeed->visitor_id = privIdentity()->hashed_id;
+    $noSeed->verification_key_base64 = 'x';
+    $noSeed->save();
+    $this->post('/admin/private_sites/membership', [
+        'site_id' => $site->site_id, 'visitor_id' => $noSeed->visitor_id, 'create_shell' => 0,
+    ]);
+    expect(Site::whereSiteId($site->site_id)->value('snsec_local_member_id'))->toBe($member->visitor_id);
+});
+
 /* ---------- helpers ---------- */
 
 function liteHandshake(Site $site, object $identity): array

@@ -191,6 +191,7 @@ final class SitesAdminTable extends PowerGridComponent
             })
             ->add('is_to_be_hosted', fn($model) => $model->is_to_be_hosted ? '✓' : '')
             ->add('is_pinned', fn($model) => $model->is_pinned ? '★' : '')
+            ->add('is_private', fn($model) => $model->is_private ? '✓' : '')
             ->add('site_id_lower', fn($model) => strtolower(e($model->sites_site_id)))
             ->add('published_at_formatted', fn($model) => $model->published_at ? Carbon::parse($model->published_at)->format('d/m/Y') : '')
             ->add('created_at_formatted', fn($model) => $model->created_at ? Carbon::parse($model->created_at)->format('d/m/Y H:i:s') : '')
@@ -236,6 +237,9 @@ final class SitesAdminTable extends PowerGridComponent
             Column::make('Hosted', 'is_hosted'),
 
             Column::make('Is to be hosted', 'is_to_be_hosted'),
+
+            Column::make(title: 'Private', field: 'is_private', dataField: 'sites.is_private')
+                ->sortable(),    
 
             Column::make('Files', 'files_count'),
 
