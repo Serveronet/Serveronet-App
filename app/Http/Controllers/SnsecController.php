@@ -18,6 +18,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use ParagonIE\PQCrypto\Compat;
 
+//TODO Clean up
 /* SNSEC handshake + resumption, responder side. Mutual identity presentation
  * (visitor_id + ML-DSA-65 verification key), X-Wing key establishment to a
  * fresh requester-ephemeral key, and the responder-side roster gate. */
@@ -274,19 +275,19 @@ class SnsecController extends Controller
         if (! $address) {
             return;
         }
-
-        $sitePeer = SitePeer::where(['site_id' => $site_id, 'client_address' => $address])->first();
-        if (! $sitePeer) {
-            $sitePeer = new SitePeer;
-            $sitePeer->site_id = $site_id;
-            $sitePeer->client_address = $address;
-            $sitePeer->source = 'snsec';
-        }
-        $sitePeer->member_visitor_id = $visitorId;
-        $sitePeer->member_verified_at = now();
-        $sitePeer->last_successfully_verified_at = now();
-        $sitePeer->archived_at = null;
-        $sitePeer->save();
+        SitePeer::noteMemberVerified($site_id, $address, $visitorId);
+        // $sitePeer = SitePeer::where(['site_id' => $site_id, 'client_address' => $address])->first();
+        // if (! $sitePeer) {
+        //     $sitePeer = new SitePeer;
+        //     $sitePeer->site_id = $site_id;
+        //     $sitePeer->client_address = $address;
+        //     $sitePeer->source = 'snsec';
+        // }
+        // $sitePeer->member_visitor_id = $visitorId;
+        // $sitePeer->member_verified_at = now();
+        // $sitePeer->last_successfully_verified_at = now();
+        // $sitePeer->archived_at = null;
+        // $sitePeer->save();
     }
 
     protected function refuse(string $reason, ?string $site_id): JsonResponse

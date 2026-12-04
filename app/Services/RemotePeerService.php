@@ -69,7 +69,7 @@ class RemotePeerService extends Controller
         info('$livePassiveSessionsForSite: '.json_encode($livePassiveSessionsForSite));
         if (count($peers) == 0 && count($livePassiveSessionsForSite) == 0) {
             $rc->operation_successful = false;
-            $rc->error_message = 'No peers to handle the query';
+            $rc->error_message = 'No peers to handle the query. askPeersForQueryResult';
 
             return $rc;
         }

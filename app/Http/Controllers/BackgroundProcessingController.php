@@ -44,7 +44,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
 
-//TODO Clean up once reviewed
+//TODO Clean up
 
 class BackgroundProcessingController extends Controller
 {

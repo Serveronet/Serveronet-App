@@ -177,7 +177,7 @@ class P2pReplicationService extends Controller
 
     /* Single decision path for the enforcement flag: it always follows the NEWEST
      * definition version for the site, never the version that ingested just now. */
-    public static function refreshIsPrivateFlag(string $site_id): void //TODO Review, a lot of unreviewed decisions
+    public static function refreshIsPrivateFlag(string $site_id): void
     {
         $newest = SiteDefinition::where('site_id', $site_id)
             ->whereNotNull('site_config_json')

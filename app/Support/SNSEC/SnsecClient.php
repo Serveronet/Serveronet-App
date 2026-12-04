@@ -5,6 +5,7 @@ namespace App\Support\SNSEC;
 use App\Http\Consts;
 use App\Http\H;
 use App\Models\Site;
+use App\Models\SitePeer;
 use App\Models\SnsecPeerSession;
 use App\Services\AuditService;
 use App\Services\PQCryptoService;
@@ -91,7 +92,7 @@ class SnsecClient
         [$ephDk, $ephEk] = Compat::xwing_keygen();
         $nonceA = random_bytes(24);
         $nonceAB64 = base64_encode($nonceA);
-        $ephPubB64 = base64_encode($ek->bytes());
+        $ephPubB64 = base64_encode($ephEk->bytes());
 
         $transcriptA = KeySchedule::transcript(Consts::snsecProto, $siteId, $identity['visitor_id'], $nonceAB64, $ephPubB64);
 
@@ -108,7 +109,6 @@ class SnsecClient
             'client_address' => H::getPublicSelfAddress(),
             'sig_a_b64' => $sigA,
         ];
-        //TODO Review - not found
 
         $body = static::httpPost($peerAddress, 'p2p_api/v2/snsec_handshake', ['handshake_json' => json_encode($handshake)], $timeout);
 
@@ -169,6 +169,13 @@ class SnsecClient
             'expires_at' => now()->addSeconds((int) ($body['expires_in'] ?? Consts::snsecSessionTtlSeconds)),
         ]);
         $row->save();
+
+        /* Requester-side marking (concept Q9): a roster-bound responder is a verified member
+         * peer at the address WE dialed — seed of the member-preferred mix. Unbound bootstrap
+         * responders are deliberately not marked. */
+        if ($rosterBound) {
+            SitePeer::noteMemberVerified($siteId, $peerAddress, $responderId);
+        }
 
         return $row;
     }
@@ -240,6 +247,12 @@ class SnsecClient
             'expires_at' => now()->addSeconds((int) ($body['expires_in'] ?? Consts::snsecSessionTtlSeconds)),
         ]);
         $row->save();
+
+        /* Resume proves the responder is still live at this address; refresh the verified
+         * recency when its membership holds (keeps the member-preferred mix warm). */
+        if ($rosterBound) {
+            SitePeer::noteMemberVerified($siteId, $row->peer_address, (string) $row->peer_visitor_id);
+        }
 
         return $row;
     }

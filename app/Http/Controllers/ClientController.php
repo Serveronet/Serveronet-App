@@ -190,6 +190,7 @@ class ClientController extends Controller
         }
 
         $hostingPeers = (new PeerMixService)->getPeerMix(site_id: $site_id);
+        // dd($hostingPeers);
         $livePassiveSessionsForSite = PassiveSession::where('last_heartbeat_at', '>', now()->subMinutes(1)->toDateTimeString())
             ->where('site_ids_json', 'like', '%'.$site_id.'%')->get();
 
@@ -201,7 +202,7 @@ class ClientController extends Controller
             $retrieval->fulfiller_id = 'fulfiller_id - No peers';
             $retrieval->save();
             $rc->operation_successful = false;
-            $rc->error_message = 'No peers to handle the query';
+            $rc->error_message = 'No peers to handle the query. getDataFromHostingPeers';
             $rc->debug_data = json_encode($hostingPeers);
 
             return $rc;

@@ -38,7 +38,7 @@ class PeerMixService extends Controller
         $peerMixSize = 15;
 
         /* For private sites prefer roster-verified member peers, fall back to tracker candidates */
-        $privateSite = Site::whereSiteId($site_id)->first(); //TODO Revew
+        $privateSite = Site::whereSiteId($site_id)->first();
         if ($privateSite && $privateSite->is_private) {
             return $this->getMemberPreferringPeerMix($site_id, $excludedPeers, $peerMixSize); 
         }
@@ -204,7 +204,7 @@ class PeerMixService extends Controller
 
     /* Private site mix: roster-verified SitePeers first (member_verified_at, recency order),
      * tracker candidates fill remaining slots (still gated by admission on arrival). */
-    protected function getMemberPreferringPeerMix($site_id, $excludedPeers, int $peerMixSize): Collection //TODO Review
+    protected function getMemberPreferringPeerMix($site_id, $excludedPeers, int $peerMixSize): Collection
     {
         $memberPeers = SitePeer::whereSiteId($site_id)
             ->withoutArchived()->withoutSelf()

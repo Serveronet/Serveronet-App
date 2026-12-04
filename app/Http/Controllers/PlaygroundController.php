@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Dicts\ActionTypes;
 use App\Dicts\CachePrefixes;
 use App\Dicts\PublishedVersionsChannels;
 use App\Dicts\PublishedVersionsTypes;
@@ -38,6 +39,19 @@ class PlaygroundController extends Controller
 {
     public function test(Request $request) 
     {
-        
+        $privateSite = Site::where('is_private', 1)->first();
+        $site_id = $privateSite->site_id;
+       
+              $rcResult = (new SiteServerController)->handleMissingState(
+                    request: $request,
+                    site_id: $site_id,
+                    action_type: ActionTypes::retrieve_site_definition,
+                    sha256: null,
+                    mime_type: null,
+                    ipfs_hash: null,
+                    entity_id: null
+                );
+
+                    dd($rcResult);
     }
 }

@@ -30,6 +30,7 @@ class SetMemberIdentity extends Command
         }
 
         $site->snsec_local_member_id = $visitor->visitor_id;
+        $site->is_private = true;
         $site->save();
 
         $this->info('Site '.$site->site_id.' will handshake as '.$visitor->visitor_id);

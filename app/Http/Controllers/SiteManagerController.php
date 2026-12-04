@@ -22,10 +22,15 @@ use App\Models\VisitorResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\BackgroundProcessingController;
+use App\Models\AuditLog;
+use App\Models\ContentRetrieval;
 use App\Models\LocalTrackerInfoHashPeer;
 use App\Models\PeerReplicationSession;
 use App\Models\ReplicationSession;
 use App\Models\ResultContainer;
+use App\Models\SiteSseEntry;
+use App\Models\SnsecPeerSession;
+use App\Models\SnsecSession;
 use App\Services\InternalCallService;
 use App\Services\PeerMixService;
 use App\Services\PermissionService;
@@ -218,15 +223,25 @@ class SiteManagerController extends Controller
         if ($site->is_hosted)
         (new TorrentTrackersController())->announceOrGetPeers(site_id: $site_id, is_hosting: false, returnPeersAsap: false);
 
+        $site->delete();
+
         SiteDefinition::whereSiteId($site_id)->delete();
 
         SitePeer::whereSiteId($site_id)->delete();
 
-        $site->delete();
-        
         VisitorRecord::withTrashed()->where('site_id', $site_id)->forceDelete();
 
         VisitorResource::withTrashed()->where('site_id', $site_id)->forceDelete();
+
+        SnsecPeerSession::where('site_id', $site_id)->delete();
+        
+        SnsecSession::where('site_id', $site_id)->delete();
+
+        ContentRetrieval::where('site_id', $site_id)->delete();
+
+        SiteSseEntry::where('site_id', $site_id)->delete();
+
+        AuditLog::where('site_id', $site_id)->delete();
 
         $dbFile = 'sites_databases/'.$site_id.'/'.$site_id.'.sqlite';
 
