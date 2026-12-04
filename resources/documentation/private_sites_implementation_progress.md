@@ -11,7 +11,7 @@ If this file disagrees with the code, the code wins — update this file.
 
 1. Read `resources/documentation/private_sites_concept.md` (the spec).
 2. Read this file: decisions §1, checklist §3, deviations §4, changelog §5, gaps §3.9.
-3. Tests: `php vendor/bin/pest tests/Feature/PrivateSitesTest.php` (21 tests, green at last checkpoint).
+3. Tests: `php vendor/bin/pest tests/Feature/PrivateSitesTest.php` (23 tests, green at last checkpoint).
    The suite runs on the dev sqlite DB **without auto-migrating** — after any change under
    `database/migrations/` run `php artisan migrate:fresh --force` again or tests hit the stale schema.
    Full Feature suite: `php -d upload_max_filesize=12M -d post_max_size=30M vendor/bin/pest tests/Feature` —
@@ -231,7 +231,9 @@ P1 ✅ · P2 (UX polish: roster diff, last-seen aggregation, browser gateway) �
 - [x] No per-record at-rest crypto anywhere (plaintext by design — concept §6.5/Q6)
 
 ### 3.6 Topology
-- [x] SitePeer member linkage set on successful handshake (`member_visitor_id`, `member_verified_at`)
+- [x] SitePeer member linkage on successful handshake **from both sides**: responder via
+      `SnsecController::markMemberPeer`, requester via `SnsecClient` (handshake + bound-resume refresh)
+      — shared `SitePeer::noteMemberVerified` primitive (`member_visitor_id`, `member_verified_at`)
 - [x] PeerMix member-preference; announce toggle; trusted-peer quorum gate for private sites
 
 ### 3.7 UX/provisioning
@@ -243,7 +245,8 @@ P1 ✅ · P2 (UX polish: roster diff, last-seen aggregation, browser gateway) �
       resolved by IP as well as URL (`AuditService::hitReputation`)
 
 ### 3.8 Testing
-- [x] `tests/Feature/PrivateSitesTest.php` — **21 tests / 100 assertions**, `DatabaseTransactions`:
+- [x] `tests/Feature/PrivateSitesTest.php` — **23 tests / 112 assertions**, `DatabaseTransactions`:
+      bidirectional `SitePeer::noteMemberVerified` marking (new/existing/self cases + mix query),
       AEAD seal/open/tamper; KeySchedule determinism/site-binding/transcript separation; ephemeral X-Wing
       roundtrip + non-determinism + wrong-key; roster-from-grants (live/tombstoned/owner/admins, memberIds);
       grant tombstone revocation incl. gossip enqueue; admin gating + sentinel-grant carries **no** table write
@@ -254,7 +257,8 @@ P1 ✅ · P2 (UX polish: roster diff, last-seen aggregation, browser gateway) �
       revocation refusal; tunnel echo roundtrip, replay (classified `reason`), ts-window,
       revocation-mid-session (session deleted); foreign-site payloads (transport 403 `site_mismatch` +
       controller `site_mismatch` for gossiped messages); plaintext tunnel response rejection vs valid
-      packet (`decodeTunnelResponse`); roster binding evaluation incl. **all-revoked fail-closed** and
+      packet (`decodeTunnelResponse`); **local client handshake construction smoke** (keygen→transcript→sign
+      path runs without fatal before transport); roster binding evaluation incl. **all-revoked fail-closed** and
       **unbound bootstrap restriction**; envelope DTO site_id extraction; v1 refusal matrix (403/404 +
       public-site control); private chunk anti-fishing 403; IPFS skip + tagging (private NULL vs public
       tagged); audit rows for v1 refusal + not-member.
@@ -290,6 +294,14 @@ P1 ✅ · P2 (UX polish: roster diff, last-seen aggregation, browser gateway) �
 
 ## 5. Changelog (append newest on top, one entry per phase)
 
+- **2026-12-03 (design-flaw fix)** Requester-side member marking was missing (only the responder's
+  `markMemberPeer` wrote `member_verified_at`), leaving `getMemberPreferringPeerMix` permanently empty
+  for dial-only/new-member nodes — the concept's "prefers its last handshake-verified peers" promise
+  (§6.6/Q2) was unimplementable and bootstrap wasted PQ handshakes on unverified tracker candidates.
+  Fix: shared `SitePeer::noteMemberVerified` primitive (self-address guard, source-preserving upsert,
+  archive revival) called from `SnsecController::markMemberPeer` (delegated) and from `SnsecClient`
+  after roster-bound handshake + on resume; concept Q9 rewritten (bidirectional logic, bootstrap seed,
+  corrected resume paragraph); new test (23/112 green).
 - **2026-11-27 (review pass)** `/review uncommitted` (6-track sub-agent review) → all findings fixed:
   (1) bootstrap binding made real — `responder_roster_bound` can be false, `rosterEvaluable` gates it,
   resume recomputes (was never-sticky-dead code allowing full tunnel to unverified responders);
@@ -320,7 +332,7 @@ P1 ✅ · P2 (UX polish: roster diff, last-seen aggregation, browser gateway) �
 
 ## 6. Verification log
 
-- `php vendor/bin/pest tests/Feature/PrivateSitesTest.php` → **21 passed (100 assertions)** at this checkpoint.
+- `php vendor/bin/pest tests/Feature/PrivateSitesTest.php` → **23 passed (112 assertions)** at this checkpoint.
 - `php -d upload_max_filesize=12M -d post_max_size=30M vendor/bin/pest tests/Feature` → 26 passed / 5 failed —
   identical to the baseline failure set (§0.3); no regressions attributable to this work.
 - `php artisan migrate:fresh --force` on `database/database.sqlite` → clean (after the guarded-migration +
