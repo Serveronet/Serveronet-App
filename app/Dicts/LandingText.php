@@ -53,7 +53,7 @@ class LandingText
             'title' => 'Developer friendly',
             'color' => 'card-back-gradient',
             'image' => './sn_client_resources/img/code_FILL0_wght100_GRAD-25_opsz48.svg',
-            'subtitle' => 'P2P Site Development made easy',
+            'subtitle' => 'P2P Website Development made easy',
             'description' => 'If you want to publish your Site you don\'t have to learn some obscure P2P technology. 
             Serveronet follows standard patterns of frontend, backend with database and user accounts patters. Heavy lifting happens under the hood.',
         ],
@@ -73,9 +73,6 @@ class LandingText
             Client owner can ban sites to prevent hosting of an unwanted Site.
             ',
         ],
-    ];
-
-    public static $roadMapBlocks = [
         [
             'title' => 'Private Sites',
             'color' => 'card-back-gradient',
@@ -83,12 +80,9 @@ class LandingText
             'subtitle' => 'Members only websites',
             'description' => 'Private, members only Sites with "Breakout Rooms" (Content available to member peers only)',
         ],
-        [
-            'title' => 'External storages',
-            'image' => './sn_client_resources/img/desktop_cloud_100dp_1F1F1F_FILL0_wght100_GRAD0_opsz48.svg',
-            'subtitle' => 'External cloud storages',
-            'description' => 'Client can store data in external storages like AWS, Google Drive.',
-        ],
+    ];
+
+    public static $roadMapBlocks = [
     ];
 
 }

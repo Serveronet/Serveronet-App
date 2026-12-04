@@ -77,12 +77,16 @@ foreach ($ports as $key => $port) {
 foreach ($ports as $key => $port) {
     foreach ($devActors as $key => $devActor) {
 
-        test('Register '.$devActor['alias'].' on '.$port, function () use ($port, $devActor) {
+        test('Register '.$devActor['alias'].' on '.$port.' | B64S: '.$devActor['base64_seed'], function () use ($port, $devActor) {
             dump('Test Name: '.$this->name());
             loginAsAdmin($page = visit("http://{$GLOBALS['domain']}:{$port}/"));
             $page->navigate("http://visitor-control-panel.{$GLOBALS['domain']}:$port/register");
             $page->wait(1);
+
             $page->clear('input[name=base64_seed]');
+            $page->clear('input[name=base64_seed]');
+            $page->wait(1);
+            $page->clear('input[name=alias]');
             $page->type('input[name=base64_seed]', $devActor['base64_seed']);
             $page->type('input[name=alias]', $devActor['alias']);
             $page->type('input[name=password]', Consts::passwordForTests);
@@ -105,8 +109,9 @@ test('Publish Site on Site Owner Node', function () use ($devActors) {
     dump('assigned_site_id: '.$assigned_site_id);
     $GLOBALS['site_id'] = $assigned_site_id;
     $value = $page->value('textarea[id=texarea_'.$assigned_site_id.']');
-
+    // dump($value);
     $obj = json_decode($value);
+
     $obj->site_Admin_Signers = $devActors[0]['visitor_id'];
     $asJson = json_encode($obj, JSON_PRETTY_PRINT);
     $page->type('textarea[id=texarea_'.$assigned_site_id.']', $asJson);

@@ -34,7 +34,7 @@ User identity and communication on Serveronet are secured through cutting-edge c
 A significant differentiator for Serveronet is its ability to operate seamlessly within conventional internet visibility. Unlike purely Darknet P2P networks, Serveronet sites are designed to behave like regular, legitimate websites. This compatibility means that standard web tools including Ads, CDNs (Content Delivery Networks), and traditional search engine crawlers are fully supported, ensuring high discoverability and integration with the established clearnet ecosystem.
 
 ## Developer friendly
-`P2P Site Development made easy`
+`P2P Website Development made easy`
 
 The platform is designed for ease of use by developers without requiring specialized knowledge of obscure P2P networking protocols. Serveronet adheres to widely recognized web development patterns, supporting standard frontend frameworks, robust backend services, and familiar database/user account structures. This means that much of the complex peer-to-peer negotiation and data handling occurs "under the hood," allowing developers to focus on building features rather than managing network complexity.
 

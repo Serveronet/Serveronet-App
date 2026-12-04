@@ -11,10 +11,8 @@
         @endif
 
         <div class="alert alert-secondary">
-            This page is the UI equivalent of <code>sn:set-member-identity</code>: it records <b>which locally-held
-            Visitor identity</b> this client should present when handshaking a Private Site, and marks the site
-            private. The responder-side roster check remains the security boundary — this hint only decides
-            <i>which of your own identities</i> you connect with, before (or while) the site's grant records sync.
+            Here the Client Owner can specify a Visitor Indetity that is granted to participate in a Private Site. 
+            The Identity has to be already registered on this Client. The Client will use it to join the swarm.
         </div>
 
         <div class="row">
@@ -44,7 +42,7 @@
             </div>
 
             <div class="col-md-6">
-                <div class="h6">Unknown site: create shell + assign</div>
+                <div class="h6">New site: create + assign</div>
                 <form method="post" action="{{ domainRoute('admin_private_sites_membership_assign') }}">
                     @csrf
                     <input type="hidden" name="create_shell" value="1">
@@ -54,7 +52,7 @@
                     <div class="input-group mb-2">
                         <input class="form-control" name="visitor_id" list="local-visitors"
                             placeholder="Member visitor_id (52 chars)" maxlength="52" required>
-                        <button type="submit" class="btn btn-outline-primary">Add Shell &amp; Set Identity</button>
+                        <button type="submit" class="btn btn-outline-primary">Add Site &amp; Set Identity</button>
                     </div>
                 </form>
                 <p class="small text-muted">

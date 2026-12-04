@@ -19,11 +19,10 @@
 
         @if ($site)
             <div class="alert alert-secondary">
+                Here the Private Site Admin manages members by issuing or revoking grants.
                 The roster of a Private Site is its <b>grant records</b>: anyone holding a live grant on this site is a
-                member, plus the site owner and the <code>site_Admin_Signers</code>. <b>Revoking a member means issuing
-                the newer, deleted (tombstoned) version of their grant record</b> — use the Revoke button below (or mark
-                the grant deleted wherever you manage grants). Peer nodes that hold the newer deleted version stop
-                admitting the former member; until the tombstone replicates, other members' nodes may still admit them.
+                member, plus the site owner and the <code>site_Admin_Signers</code>.
+                Alternatively an Admin can create and hand over identity to the new member.
             </div>
 
             <div class="d-flex justify-content-between align-items-center">
@@ -75,7 +74,8 @@
                         @csrf
                         <input type="hidden" name="site_id" value="{{ $site->site_id }}">
                         <div class="mb-2">
-                            <input class="form-control" name="member_visitor_id" placeholder="Member visitor_id" maxlength="52">
+                            <input class="form-control" name="member_visitor_id" placeholder="Member visitor_id"
+                                maxlength="52">
                         </div>
                         <div class="input-group mb-2">
                             <input class="form-control" name="grant_table"
@@ -102,30 +102,6 @@
                     </form>
                 </div>
             </div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
         @endif
 
         @if (count($sites) > 1 || ($site && $sites->count() > 1))

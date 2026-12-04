@@ -82,11 +82,11 @@
                     <ul class="dropdown-menu">
                         <li>
                             <x-nav-link :href="domainRoute('admin_private_sites_membership')" class="ms-3 me-1"
-                                :active="request()->routeIs('admin_private_sites_membership')">Private Site Membership</x-nav-link>
+                                :active="request()->routeIs('admin_private_sites_membership')">Membership</x-nav-link>
                         </li>
                         <li>
                             <x-nav-link :href="domainRoute('admin_private_sites_ownership')" class="ms-3 me-1"
-                                :active="request()->routeIs('admin_private_sites_ownership')">Private Sites Ownership</x-nav-link>
+                                :active="request()->routeIs('admin_private_sites_ownership')">Ownership</x-nav-link>
                         </li>
                         <li>
                             <x-nav-link :href="domainRoute('admin_private_audit')" class="ms-3 me-1"

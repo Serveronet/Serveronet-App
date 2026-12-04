@@ -145,8 +145,6 @@
         <br>
         <br>
 
-        <div class="h3">Future and Possibilities</div>
-
         <div class="cards">
 
             @foreach ($roadMapBlocks as $text)
