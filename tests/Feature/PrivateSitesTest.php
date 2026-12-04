@@ -368,6 +368,55 @@ test('resume works and revocation refuses the former member', function () {
     ])])->assertStatus(403)->assertJsonPath('reason', 'not_member');
 });
 
+test('member-verified marking seeds peers from either side of a handshake', function () {
+    [$site, $owner] = privSiteWithAdmins();
+    $member = privIdentity();
+
+    /* absent row: created with provenance 'snsec' and full stamps */
+    SitePeer::noteMemberVerified($site->site_id, 'http://5.5.5.5:15080', $member->hashed_id);
+    $created = SitePeer::where(['site_id' => $site->site_id, 'client_address' => 'http://5.5.5.5:15080/'])->first();
+    expect($created)->not->toBeNull()
+        ->and($created->source)->toBe('snsec')
+        ->and($created->member_visitor_id)->toBe($member->hashed_id)
+        ->and($created->member_verified_at)->not->toBeNull()
+        ->and($created->last_successfully_verified_at)->not->toBeNull();
+
+    /* existing tracker row: provenance kept, member fields refreshed, archive revived */
+    $tracked = new SitePeer;
+    $tracked->site_id = $site->site_id;
+    $tracked->client_address = 'http://6.6.6.6:15080/';
+    $tracked->source = 'tracker';
+    $tracked->archived_at = now()->subHour();
+    $tracked->save();
+
+    SitePeer::noteMemberVerified($site->site_id, 'http://6.6.6.6:15080/', $owner->hashed_id);
+    $tracked->refresh();
+    expect($tracked->source)->toBe('tracker')
+        ->and($tracked->archived_at)->toBeNull()
+        ->and($tracked->member_visitor_id)->toBe($owner->hashed_id)
+        ->and($tracked->member_verified_at)->not->toBeNull();
+
+    /* self address is never marked (would fabricate a peer from our own endpoint) */
+    $self = \App\Http\H::a(config('app.url'));
+    SitePeer::noteMemberVerified($site->site_id, $self, $owner->hashed_id);
+    expect(SitePeer::where(['site_id' => $site->site_id, 'client_address' => $self])->exists())->toBeFalse();
+
+    /* and the member-preferred mix sees the marked row */
+    $marked = SitePeer::whereSiteId($site->site_id)->withoutArchived()->withoutSelf()
+        ->whereNotNull('member_verified_at')->orderByDesc('member_verified_at')->get();
+    expect($marked->pluck('client_address')->all())
+        ->toBe(['http://6.6.6.6:15080/', 'http://5.5.5.5:15080/']);
+});
+
+test('client handshake builds locally before any network use', function () {
+    [$site, $owner] = privSiteWithAdmins();
+
+    /* Exercises keygen/transcript/signing in SnsecClient::handshake; only the transport
+     * may fail here — an undefined variable on this path surfaces as Error, not SnsecException */
+    expect(fn () => SnsecClient::call('http://127.0.0.1:9/', $site->site_id, 'echo', [], 1))
+        ->toThrow(App\Support\SNSEC\SnsecException::class);
+});
+
 /* ---------- tunnel ---------- */
 
 function liteTunnelSession(array $priv): SnsecSession
