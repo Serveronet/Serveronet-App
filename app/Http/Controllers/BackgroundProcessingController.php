@@ -44,8 +44,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
 
-//TODO Clean up
-
 class BackgroundProcessingController extends Controller
 {
     /*
@@ -1538,22 +1536,7 @@ class BackgroundProcessingController extends Controller
                /* Private sites: the probe travels the SNSEC tunnel (v1 refuses) */
             $result = \App\Services\PeerTransport::post($sitePeer->client_address, $sitePeer->site_id,
                 'check_site_hosting_state', ['site_id' => $sitePeer->site_id], 6);
-            // $url = H::a($sitePeer->client_address).'p2p_api/v1/check_site_hosting_state';
-            // $client = H::setupClient(H::isTorAddress($sitePeer->client_address));
-            // $options = [
-            //     'timeout' => H::timeoutAdjust(H::isTorAddress($sitePeer->client_address), 6),
-            //     'form_params' => [
-            //         'site_id' => $sitePeer->site_id,
-            //     ],
-            //     'prepare_ip' => true,
-            // ];
-            // H::prepareOptions($options, $url);
 
-            // $response = $client->post($url, $options);
-            // $body = (string) $response->getBody();
-
-            // H::pfm($body, pfm: $pfm);
-            // $result = json_decode($body);
             $success = $result->success;
             $data = $result->data;
 

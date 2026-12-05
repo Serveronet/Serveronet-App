@@ -84,7 +84,7 @@ class SnsecGuard
     }
 
     /* Existence probes get the uniform not-found answer. */
-    public static function notFound(): JsonResponse //TODO Add debug detailed options
+    public static function notFound(): JsonResponse
     {
         return new JsonResponse([
             'success' => false,

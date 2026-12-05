@@ -6,9 +6,7 @@ use App\Dicts\ActionTypes;
 use App\Dicts\CachePrefixes;
 use App\Dicts\KnownResponses;
 use Spatie\Url\Url;
-
 use App\Dicts\SysProps;
-
 use App\Http\Consts;
 use App\Http\Controllers\BackgroundProcessingController;
 use App\Http\Controllers\ClientController;
@@ -21,7 +19,6 @@ use App\Models\CachedResource;
 use App\Models\Peer;
 use App\Models\PendingAction;
 use App\Models\ResultContainer;
-
 use App\Models\Site;
 use App\Models\SitePeer;
 use App\Models\Tracker;
@@ -32,21 +29,14 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
-
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
-
 use Illuminate\Support\Facades\Schema;
-
 use Illuminate\Support\Facades\Storage;
-
 use Illuminate\Support\Str;
-
 use PDO;
 use stdClass;
 use Throwable;
-
-//TODO Clean up
 
 class ChunkService extends Controller
 {
@@ -129,22 +119,8 @@ class ChunkService extends Controller
         $cachedResource = CachedResource::where([
             ['sha256', $sha256],
         ])->first();
-        // $ipfsHash = null;
-        // if (! $cachedResource) {
-        //     $ipfsHash = IPFSService::publishToIpfs($file_size, $contents);
-        //     $file_name = Str::random(40);
-        //     Storage::disk('cached_resources')->put($file_name, $contents);
-        //     $cachedResource = new CachedResource();
-        //     $cachedResource->sha256 = $sha256;
-        //     $cachedResource->ipfs_hash = $ipfsHash;
-        //     $cachedResource->file_name = $file_name;
-        //     $cachedResource->file_size = $file_size;
-        //     $cachedResource->save();
-        // } else {
-        //     $ipfsHash = $cachedResource->ipfs_hash;
-        // }
 
-                if ($cachedResource) {
+        if ($cachedResource) {
             /* Existing content-addressed rows keep their original site tag: a chunk
              * first seen from a public site stays publicly retrievable. */
             return ['sha256' => $sha256, 'file_size' => $file_size, 'ipfs_hash' => $cachedResource->ipfs_hash];
