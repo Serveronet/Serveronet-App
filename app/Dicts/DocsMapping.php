@@ -21,6 +21,8 @@ class DocsMapping
     public const settings = 'settings';
 
     public const client_administration = 'client_administration';
+    
+    public const private_sites = 'private_sites';
 
     public const mapping = [
         self::documentation_index => ['label' => 'Documentation Index', 'description' 
@@ -41,5 +43,7 @@ class DocsMapping
         => 'Client Settings'],
         self::client_administration => ['label' => 'Client Administration', 'description' 
         => 'Client Administration'], 
+        self::private_sites => ['label' => 'Private Sites', 'description' 
+        => 'Members-only Sites: who may join, how to enroll, and how the encrypted membership gate works.'], 
     ];
 }

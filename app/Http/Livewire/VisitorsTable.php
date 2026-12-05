@@ -90,9 +90,7 @@ final class VisitorsTable extends PowerGridComponent
     public function fields(): PowerGridFields
     {
         return PowerGrid::fields()
-            ->add('img', fn($model) => '<img class="pb-1" src="' . self::generateAvatarSVG($model->visitor_id) . '" id="avatar" style="height: 31px;" />
-            <span>' . $model->visitor_id . '</span>
-            <div style="background-color: #' . Str::limit(e(md5($model->visitor_id), 6, '')) . 'DD; height: 1em;">&nbsp;</div>')
+            ->add('img', fn($model) => '<img class="pb-1" src="' . self::generateAvatarSVG($model->visitor_id) . '" id="avatar" style="height: 31px; margin-right: .4rem;" /><span>' . e($model->visitor_id) . '</span><div style="background-color: #' . Str::limit(e(md5($model->visitor_id), 6, '')) . 'DD; height: 1em; margin-left: .4rem;">&nbsp;</div>')
             ->add('visitor_id')
             ->add('alias')
             ->add('created_at_formatted', fn($model) => $model->created_at ? Carbon::parse($model->created_at)->format('d/m/Y H:i:s') : '')
