@@ -17,12 +17,13 @@ class DocsMapping
     public const about_serveronet_sites = 'about_serveronet_sites';
 
     public const sites_development = 'sites_development';
+    
+    public const private_sites = 'private_sites';
 
     public const settings = 'settings';
 
     public const client_administration = 'client_administration';
     
-    public const private_sites = 'private_sites';
 
     public const mapping = [
         self::documentation_index => ['label' => 'Documentation Index', 'description' 
@@ -39,11 +40,12 @@ class DocsMapping
         => 'What are Serveronet Sites?'],
         self::sites_development => ['label' => 'Sites Development - Developer guidelines', 'description' 
         => 'Serveronet Sites Development - Developer guidelines for most popular framework. Good practicies and limitations.'],
+        self::private_sites => ['label' => 'Private Sites', 'description' 
+        => 'Members-only Sites: who may join, how to enroll, and how the encrypted membership gate works.'], 
         self::settings => ['label' => 'Settings', 'description' 
         => 'Client Settings'],
         self::client_administration => ['label' => 'Client Administration', 'description' 
         => 'Client Administration'], 
-        self::private_sites => ['label' => 'Private Sites', 'description' 
-        => 'Members-only Sites: who may join, how to enroll, and how the encrypted membership gate works.'], 
+
     ];
 }

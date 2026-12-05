@@ -37,7 +37,7 @@ All administration is under the navbar **Private Sites** dropdown, with three pa
 
 ### Super Seeding
 
-After publishing, your node is the only host. It **super-seeds** the site: it announces on the standard trackers and answers handshakes from whoever the roster admits. As you enroll members and they replicate and announce, they take over hosting — from then on you may run passive or go offline entirely. Keep your client online until at least one member node has synced the site. Members must be enrolled and online to widen the swarm.
+After publishing, your node is the only host. It **super-seeds** the site: it announces on the standard trackers and answers handshakes from whoever the roster admits. As you enroll members and they replicate and announce, they take over hosting — from then on you may run passive or go offline entirely. Keep your client online and connectable until at least one member node has synced the site. Members must be enrolled and online to widen the swarm.
 
 ### Enrolling Members
 
@@ -100,4 +100,4 @@ Grant records are ordinary signed visitor records (`_sn_is_grant_record`, `_sn_g
 
 **Peer preference.** Successful SNSEC handshakes — from both sides — stamp `member_verified_at` on the peer record, so outbound dials prefer *proven* member hosts over raw tracker candidates. A stranger holding the complete host map still receives refusals from every byte: discovered addresses are candidates, not credentials.
 
-**Costs and limits.** Public sites are entirely unchanged. Known, accepted boundaries: membership lists are visible to members (they hold the grants); announced hosts are publicly mappable unless you enable link discretion; revoked members keep their old local copies; browsing a private site requires a member's own Client (there is no browser gateway for guests yet).
+**Costs and limits.** Public sites are entirely unchanged. Known, accepted boundaries: membership lists are visible to members (they hold the grants); announced hosts are publicly mappable unless you enable link discretion; browsing a private site requires a member's own Client.
