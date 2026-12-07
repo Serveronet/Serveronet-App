@@ -466,7 +466,7 @@ class SiteServerController extends Controller
             switch ($retrieval->state) {
 
                 case RecordStates::retrieval_processing:
-                    if (Carbon::parse($retrieval->created_at)->diffInSeconds(now()) > 60) {
+                    if (Carbon::parse($retrieval->created_at)->diffInSeconds(now()) > 20) {
                         $newRetrievalRequired = true;
                     } else {
                         sleep(1);
@@ -510,7 +510,7 @@ class SiteServerController extends Controller
                         $retrieval->save();
                         $contentRetrieval = $retrieval;
                     } else {
-                        if (Carbon::parse($retrieval->created_at)->diffInSeconds(now()) > 60) {
+                        if (Carbon::parse($retrieval->created_at)->diffInSeconds(now()) > 20) {
                             $newRetrievalRequired = true;
                             $retrieval->delete();
                         } else {
