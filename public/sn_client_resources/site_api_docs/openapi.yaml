@@ -199,7 +199,7 @@ paths:
                   data:
                     -
                       entity_id: 2026...
-                      original_file_name: ...
+                      original_file_name: '...'
                 properties:
                   success:
                     type: boolean
@@ -209,7 +209,7 @@ paths:
                     example:
                       -
                         entity_id: 2026...
-                        original_file_name: ...
+                        original_file_name: '...'
                     items:
                       type: object
                       properties:
@@ -218,7 +218,7 @@ paths:
                           example: 2026...
                         original_file_name:
                           type: string
-                          example: ...
+                          example: '...'
       tags:
         - 'Records and Resources'
       requestBody:
@@ -245,8 +245,8 @@ paths:
             application/json:
               schema:
                 type: object
-                example: {  }
-                properties: {  }
+                example: {}
+                properties: {}
       tags:
         - 'Records and Resources'
       security: []
