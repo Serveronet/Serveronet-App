@@ -24,7 +24,7 @@ class LandingText
             'color' => 'card-back-gradient',
             'image' => './sn_client_resources/img/money_off_FILL0_wght100_GRAD-25_opsz48.svg',
             'subtitle' => 'Hosted by peers',
-            'description' => 'Publish you site to peers and if it\'s interesting, it will stay online forever. Sites are hosted by peers.
+            'description' => 'Publish your site to peers and if it\'s interesting, it will stay online forever. Sites are hosted by peers.
             Serveronet uses only scripting languages. No black box binary blobs enforced. Opensource on all building blocks.',
         ],
         [
@@ -59,7 +59,7 @@ class LandingText
         ],
         [
             'title' => 'Deployment',
-            'subtitle' => 'Linux, Windows, MacOS, Servers',
+            'subtitle' => 'Linux, Windows, MacOS, Android, Servers',
             'image' => './sn_client_resources/img/deployed_code_FILL0_wght100_GRAD-25_opsz48.svg',
             'description' => 'You can use it on your own PC as a client or deploy on a public hosting server. 
             Deployment is easy and should work on a Shared Hosting, VPS, Raspbian etc.',
@@ -78,7 +78,7 @@ class LandingText
             'color' => 'card-back-gradient',
             'image' => './sn_client_resources/img/lock_100dp_1F1F1F_FILL0_wght100_GRAD0_opsz48.svg',
             'subtitle' => 'Members only websites',
-            'description' => 'Private, members only Sites with "Breakout Rooms" (Content available to member peers only)',
+            'description' => 'Private, members only Sites (Content available to member peers only)',
         ],
     ];
 
