@@ -120,3 +120,27 @@ div {
 .opacity-5 {
   opacity: 0.05;
 }
+
+.news-block {
+    background: #fff;
+    margin-bottom: 2rem;
+    padding: 1.5rem;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.news-block h2 {
+    margin-top: 0;
+    color: #2c3e50;
+}
+
+.news-date {
+    font-size: 0.9rem;
+    color: #7f8c8d;
+    margin-bottom: 1rem;
+    display: block;
+}
+
+.news-content {
+    color: #555;
+}

@@ -23,6 +23,9 @@ if (H::isServeronetWelcomeSite()) {
     Route::get('/demos', [CentralController::class, 'demos'])
         ->name($domainRouteNamePrefix.'demos')->middleware('throttle:high_rate');
 
+    Route::get('/changelog', [CentralController::class, 'changelog'])
+        ->name($domainRouteNamePrefix.'changelog')->middleware('throttle:high_rate');
+
     Route::get('/contact', [CentralController::class, 'contact'])
         ->name($domainRouteNamePrefix.'contact')->middleware('throttle:high_rate');
 

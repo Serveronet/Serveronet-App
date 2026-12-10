@@ -31,6 +31,13 @@
 <div class="fst-italic">Available on a Demo Client</div>
 <a class="btn btn-outline-secondary btn-sm shadow-sm rounded-1 mb-4 font-monospace" target="_blank"
  href="http://hwy4phcbfbigqgr5duodyntqcz34ypr2bdwx6d3oa36rsuvujt7a.client.serveronet.org/">Tech Demo ▶</a>
+
+<div class="h5 mt-4 font-monospace">Private Site</div>
+<div class="">Private Site Gateway. Members only Sites are a new addition to Serveronet capabilities. </div>
+<div class="fst-italic">Available on a Demo Client</div>
+<a class="btn btn-outline-secondary btn-sm shadow-sm rounded-1 mb-4 font-monospace" target="_blank"
+ href="http://swmmj5rx3owdlui2rcgpetbggfwfgafiso365qmeiweezwxjtzja.client.serveronet.org/">Tech Demo ▶</a>
+
 <hr>
 <div class="h4 mt-3">Deployment Scenarios</div>
 

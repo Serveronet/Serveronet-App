@@ -123,6 +123,11 @@ class Consts
             'description' => 'Site where visitors can reward valuable sites. Then check which is the most popular.',
             'site_id' => 'tbd',
         ],
+        [
+            'title' => 'Private Site Gateway',
+            'description' => 'The gateway to the Private Site in Serveronet.',
+            'site_id' => 'swmmj5rx3owdlui2rcgpetbggfwfgafiso365qmeiweezwxjtzja',
+        ],
     ];
 
     const symlinkRequiredPhrase = 'Yes. I understand security concerns.';

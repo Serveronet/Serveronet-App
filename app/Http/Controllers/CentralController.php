@@ -181,6 +181,11 @@ class CentralController extends Controller
         return view('central.contact');
     }
 
+    public function changelog()
+    {
+        return view('central.changelog');
+    }
+
     public function allDownloadsListing(Request $request)
     {
         $request->merge(['with_dev' => $request->with_dev]);
