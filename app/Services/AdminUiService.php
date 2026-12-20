@@ -187,7 +187,8 @@ class AdminUiService extends Controller
         $requestConfigSet['ts'] = now()->toDateTimeString();
 
         $internalClosureExecutionId = Str::random(40);
-        Cache::put(CachePrefixes::internal_closure_.$internalClosureExecutionId, "", 10);
+        Cache::put(CachePrefixes::internal_closure_.$internalClosureExecutionId, "", 600);
+        info('Set internal closure id: '.$internalClosureExecutionId);
         $requestConfigSet['internalClosureExecutionId'] = $internalClosureExecutionId;
 
         try {

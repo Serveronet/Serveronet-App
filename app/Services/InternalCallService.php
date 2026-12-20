@@ -86,7 +86,8 @@ class InternalCallService extends Controller
         info('dispatchInternalAsync '.$route_path);
 
         $internalClosureExecutionId = Str::random(40);
-        Cache::put(CachePrefixes::internal_closure_.$internalClosureExecutionId, "", 10);
+        Cache::put(CachePrefixes::internal_closure_.$internalClosureExecutionId, "", 600);
+        info('Set internal closure id: '.$internalClosureExecutionId);
         $requestConfigSet['internalClosureExecutionId'] = $internalClosureExecutionId;
 
         $requestConfigSet['ts'] = now()->toDateTimeString();
@@ -154,7 +155,7 @@ class InternalCallService extends Controller
             return false;
 
         if (! Cache::has(CachePrefixes::internal_closure_.$internalClosureExecutionId)) {
-            info('No relevant cache key for this internal closure');
+            info('No relevant cache key for this internal closure id: '.$internalClosureExecutionId);
             return false;
         } else {
             Cache::forget(CachePrefixes::internal_closure_.$internalClosureExecutionId);
