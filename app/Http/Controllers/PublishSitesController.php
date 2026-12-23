@@ -34,12 +34,15 @@ class PublishSitesController extends Controller
 {
     public function toggleDevSiteSymlink(Request $request)
     {
+        $create = $request->boolean('create');
+
         $request->validate([
             'create' => ['nullable', 'boolean'],
-            'required_phrase' => ['required', Rule::in([Consts::symlinkRequiredPhrase])],
+            'required_phrase' => $create
+                ? ['required', Rule::in([Consts::symlinkRequiredPhrase])]
+                : ['nullable'],
         ]);
 
-        $create = $request->create;
         if ($create) {
             Artisan::call('storage:link');
         } else {

@@ -25,9 +25,11 @@
     <span class="fs-6">Warning: Might be insecure. Files on your drive are exposed and rendered.</span>
     <form class="mb-4 mt-1" method="POST">
         @csrf
-        <div>Type this phrase to acknowledge security concerns</div>
-        <div class="fst-italic">{{ $requiredPhrase }}</div>
-        <input type="text" class="form-control mt-1 mb-1" name="required_phrase" placeholder="Type required phrase here">
+        @if (! $symlinkExists)
+            <div>Type this phrase to acknowledge security concerns</div>
+            <div class="fst-italic">{{ $requiredPhrase }}</div>
+            <input type="text" class="form-control mt-1 mb-1" name="required_phrase" placeholder="Type required phrase here" required>
+        @endif
         @if ($symlinkExists)
             <button type="submit" formaction="{{ domainRoute('modify_symlink', ['create' => false]) }}"
                 class="btn btn-outline-danger mb-1" title="Remove symlink to preview Sites locally">Remove
